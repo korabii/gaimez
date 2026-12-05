@@ -1,0 +1,2030 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Paws & Claws: Christmas Animal Hospital</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Fredoka', sans-serif;
+            overflow: hidden;
+            user-select: none;
+            -webkit-user-select: none;
+            background-color: #081226;
+        }
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            touch-action: none;
+            outline: none;
+        }
+        .bubble-btn {
+            transition: transform 0.12s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.12s ease;
+        }
+        .bubble-btn:active {
+            transform: translateY(3px) scale(0.96);
+        }
+        @keyframes pulseGlow {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.06); }
+        }
+        .animate-pulse-glow {
+            animation: pulseGlow 1.8s infinite ease-in-out;
+        }
+        @keyframes heartbeat {
+            0%, 100% { transform: scale(1); }
+            25% { transform: scale(1.25); }
+            50% { transform: scale(0.95); }
+            75% { transform: scale(1.2); }
+        }
+        .animate-heartbeat {
+            animation: heartbeat 0.9s infinite ease-in-out;
+        }
+        @keyframes starBounce {
+            0%, 100% { transform: translate(-24px, -6px) rotate(-12deg) scale(1); }
+            50% { transform: translate(24px, 6px) rotate(12deg) scale(1.12); }
+        }
+        .animate-star-bounce {
+            animation: starBounce 1.2s infinite ease-in-out;
+        }
+    </style>
+</head>
+<body class="w-screen h-screen relative overflow-hidden">
+
+    <!-- 3D Game Canvas Container -->
+    <div id="canvas-container" class="absolute inset-0 w-full h-full"></div>
+
+    <!-- Top-Left & Top-Center HUD -->
+    <div class="absolute top-3 left-3 right-3 flex flex-wrap items-start justify-between gap-2 pointer-events-none z-10 pr-44 sm:pr-52">
+        <!-- Star Counter & Hospital Level -->
+        <div class="flex flex-wrap items-center gap-2 pointer-events-auto">
+            <div class="bg-slate-900/90 backdrop-blur-md border-2 border-amber-400 rounded-2xl px-3.5 py-2 shadow-lg flex items-center gap-2">
+                <span class="text-2xl">⭐</span>
+                <div>
+                    <div class="text-[10px] font-bold uppercase tracking-wider text-amber-300 leading-none">Gold Stars</div>
+                    <div id="star-count" class="text-lg sm:text-xl font-bold text-white leading-tight">0</div>
+                </div>
+            </div>
+
+            <div class="bg-slate-900/90 backdrop-blur-md border-2 border-emerald-400 rounded-2xl px-3 py-2 shadow-lg hidden md:flex items-center gap-2">
+                <span class="text-xl">🏥</span>
+                <div>
+                    <div class="text-[10px] font-bold uppercase tracking-wider text-emerald-300 leading-none">Hospital Level</div>
+                    <div id="hospital-level-text" class="text-xs sm:text-sm font-bold text-white leading-tight">Lvl 1 Cozy Clinic</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Current Mission Banner & Multi-Step Cure Checklist -->
+        <div class="bg-slate-900/90 backdrop-blur-md border-2 border-rose-400 rounded-2xl px-4 py-2.5 shadow-lg flex-1 max-w-md pointer-events-auto">
+            <div class="flex items-center gap-3">
+                <span id="mission-icon" class="text-3xl">🎄</span>
+                <div class="flex-1 min-w-0">
+                    <div class="text-[10px] font-bold uppercase tracking-wider text-rose-300">Christmas Rescue Mission</div>
+                    <div id="mission-text" class="text-xs sm:text-sm font-bold text-white leading-snug">
+                        Follow your lantern & the map to find the chilly patient!
+                    </div>
+                </div>
+            </div>
+
+            <!-- Multi-Step Cure Checklist (Shown when Nurse Reindeer diagnoses a patient) -->
+            <div id="cure-checklist" class="hidden mt-2 pt-2 border-t border-slate-700/80 grid grid-cols-1 gap-1.5"></div>
+        </div>
+    </div>
+
+    <!-- Top-Right Live Woodland & Village Minimap -->
+    <div class="absolute top-3 right-3 pointer-events-auto z-10 flex flex-col items-end gap-1.5">
+        <div class="bg-slate-900/90 backdrop-blur-md border-2 border-sky-400 rounded-2xl p-1.5 shadow-xl">
+            <div class="flex items-center justify-between px-1.5 pb-1">
+                <span class="text-[10px] font-bold uppercase tracking-wider text-sky-300">Village Map</span>
+                <button onclick="toggleCameraZoom()" class="text-[10px] font-bold bg-sky-500/20 hover:bg-sky-500/40 text-sky-200 px-1.5 py-0.5 rounded-md border border-sky-400/50">
+                    🔭 <span id="zoom-label">Zoom</span>
+                </button>
+            </div>
+            <canvas id="minimap-canvas" width="152" height="152" class="rounded-xl bg-slate-950 border border-slate-700 block"></canvas>
+            <div class="flex flex-wrap items-center justify-center gap-1.5 pt-1 text-[9px] font-bold text-slate-300">
+                <span>🏥Clinic</span>
+                <span>🥧Bake</span>
+                <span>🏭Fact</span>
+                <span>✉️Post</span>
+                <span>☕Cafe</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast / Helper Speech Bubble -->
+    <div id="toast-box" class="hidden absolute top-32 sm:top-28 left-1/2 -translate-x-1/2 bg-rose-600 border-4 border-amber-300 text-white px-5 py-2.5 rounded-full shadow-2xl text-sm sm:text-base font-bold z-20 pointer-events-none whitespace-nowrap">
+        🐾 Woof! Scent trail activated!
+    </div>
+
+    <!-- Bottom Controls: Squad Selector, Special Powers & On-Screen D-Pad -->
+    <div class="absolute bottom-3 left-3 right-3 flex items-end justify-between gap-2 pointer-events-none z-10">
+        <!-- Squad Hero Buttons & Special Power -->
+        <div class="flex flex-col gap-2 pointer-events-auto">
+            <div class="flex items-center gap-1.5 sm:gap-2 bg-slate-900/90 backdrop-blur-md p-1.5 sm:p-2 rounded-2xl border-2 border-slate-600 shadow-xl">
+                <button id="btn-dog" onclick="selectLeader('dog')" class="bubble-btn flex flex-col items-center px-2.5 sm:px-3 py-1.5 rounded-xl bg-amber-500/30 border-2 border-amber-400 text-white font-bold">
+                    <span class="text-xl sm:text-2xl">🐶</span>
+                    <span class="text-[11px] sm:text-xs">Dr. Dog</span>
+                </button>
+                <button id="btn-bear" onclick="selectLeader('bear')" class="bubble-btn flex flex-col items-center px-2.5 sm:px-3 py-1.5 rounded-xl bg-slate-800 border-2 border-transparent text-slate-300 font-bold">
+                    <span class="text-xl sm:text-2xl">🐻</span>
+                    <span class="text-[11px] sm:text-xs">Dr. Bear</span>
+                </button>
+                <button id="btn-cat" onclick="selectLeader('cat')" class="bubble-btn flex flex-col items-center px-2.5 sm:px-3 py-1.5 rounded-xl bg-slate-800 border-2 border-transparent text-slate-300 font-bold">
+                    <span class="text-xl sm:text-2xl">🐱</span>
+                    <span class="text-[11px] sm:text-xs">Nurse Cat</span>
+                </button>
+            </div>
+
+            <button id="power-btn" onclick="triggerHeroPower()" class="bubble-btn animate-pulse-glow bg-gradient-to-r from-red-600 via-rose-500 to-amber-500 text-white font-bold px-4 py-2.5 rounded-2xl border-4 border-amber-200 shadow-xl flex items-center justify-center gap-2 text-sm sm:text-base">
+                <span id="power-icon" class="text-xl">👃</span>
+                <span id="power-label">Dog Sniff Trail</span>
+            </button>
+        </div>
+
+        <!-- Touch / Mouse Friendly D-Pad -->
+        <div class="pointer-events-auto bg-slate-900/85 backdrop-blur-md p-2 rounded-2xl border-2 border-slate-600 shadow-xl grid grid-cols-3 gap-1 w-32 h-32 sm:w-36 sm:h-36">
+            <div></div>
+            <button id="pad-up" class="bubble-btn bg-slate-700 hover:bg-slate-600 active:bg-amber-500 text-white rounded-xl flex items-center justify-center text-lg sm:text-xl font-bold shadow">⬆️</button>
+            <div></div>
+            <button id="pad-left" class="bubble-btn bg-slate-700 hover:bg-slate-600 active:bg-amber-500 text-white rounded-xl flex items-center justify-center text-lg sm:text-xl font-bold shadow">⬅️</button>
+            <div class="flex items-center justify-center text-xs text-slate-400 font-bold">WALK</div>
+            <button id="pad-right" class="bubble-btn bg-slate-700 hover:bg-slate-600 active:bg-amber-500 text-white rounded-xl flex items-center justify-center text-lg sm:text-xl font-bold shadow">➡️</button>
+            <div></div>
+            <button id="pad-down" class="bubble-btn bg-slate-700 hover:bg-slate-600 active:bg-amber-500 text-white rounded-xl flex items-center justify-center text-lg sm:text-xl font-bold shadow">⬇️</button>
+            <div></div>
+        </div>
+    </div>
+
+    <!-- Interactive 3-Stage Crafting Mini-Game Modal (Bakery, Factory, Post Office, Cocoa Cafe) -->
+    <div id="craft-modal" class="hidden absolute inset-0 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4 z-30">
+        <div class="bg-slate-900 border-4 border-amber-400 rounded-3xl max-w-md w-full p-5 sm:p-6 shadow-2xl text-center">
+            <div id="craft-station-badge" class="inline-block bg-amber-500/20 border border-amber-400 text-amber-300 text-xs font-bold px-3 py-1 rounded-full mb-1">
+                🥧 Cozy Christmas Bakery
+            </div>
+            <h2 id="craft-title" class="text-xl sm:text-2xl font-bold text-white mb-1">Baking Holly Berry Pie!</h2>
+            <p id="craft-subtitle" class="text-xs sm:text-sm text-slate-300 mb-3">Complete 3 fun steps to craft your cure!</p>
+
+            <!-- Step Progress Dots -->
+            <div class="flex items-center justify-center gap-2 mb-4">
+                <span id="craft-dot-1" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-400 text-slate-950">1. Count</span>
+                <span id="craft-dot-2" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-slate-700 text-slate-300">2. Add (+)</span>
+                <span id="craft-dot-3" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-slate-700 text-slate-300">3. Pattern</span>
+            </div>
+
+            <!-- Stage 1: Count the Festive Objects -->
+            <div id="craft-stage-1" class="space-y-3">
+                <div id="craft-pick-prompt" class="text-sm font-bold text-amber-200">How many treats do you see?</div>
+                <div id="craft-count-display" class="text-2xl sm:text-3xl tracking-widest bg-slate-800/80 py-3 px-2 rounded-2xl border border-slate-700 leading-relaxed"></div>
+                <div id="craft-choices" class="grid grid-cols-3 gap-2.5"></div>
+            </div>
+
+            <!-- Stage 2: Kid-Friendly Addition (+) -->
+            <div id="craft-stage-2" class="hidden space-y-3">
+                <div id="craft-meter-label" class="text-sm font-bold text-sky-200">Solve the sum to power the machine!</div>
+                <div id="craft-add-question" class="text-3xl sm:text-4xl font-bold text-white bg-slate-800/90 py-3.5 rounded-2xl border-2 border-sky-400/50">5 + 4 = ?</div>
+                <div id="craft-add-choices" class="grid grid-cols-3 gap-2.5"></div>
+            </div>
+
+            <!-- Stage 3: Number Pattern / Skip-Counting -->
+            <div id="craft-stage-3" class="hidden space-y-3">
+                <div id="craft-star-label" class="text-sm font-bold text-emerald-300">Find the missing number to finish!</div>
+                <div id="craft-seq-question" class="text-2xl sm:text-3xl font-bold text-amber-300 bg-slate-800/90 py-3.5 rounded-2xl border-2 border-emerald-400/50">2, 4, 6, ?</div>
+                <div id="craft-seq-choices" class="grid grid-cols-3 gap-2.5"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Nurse Reindeer's Interactive 3-Stage Healing Mini-Game Modal -->
+    <div id="healing-modal" class="hidden absolute inset-0 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4 z-30">
+        <div class="bg-slate-900 border-4 border-rose-400 rounded-3xl max-w-md w-full p-5 sm:p-6 shadow-2xl text-center">
+            <div class="text-4xl mb-1">🦌❤️‍🩹</div>
+            <h2 id="heal-title" class="text-xl sm:text-2xl font-bold text-white mb-1">Nurse Reindeer's Healing Room</h2>
+            <p id="heal-subtitle" class="text-xs sm:text-sm text-rose-200 mb-3">Solve Nurse Reindeer's healing sums to make our friend all better!</p>
+
+            <!-- Step Pills -->
+            <div class="flex items-center justify-center gap-2 mb-4">
+                <span id="heal-dot-1" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-rose-500 text-white">1. Heart (+)</span>
+                <span id="heal-dot-2" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-slate-700 text-slate-300">2. Warmth (-)</span>
+                <span id="heal-dot-3" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-slate-700 text-slate-300">3. Sticker</span>
+            </div>
+
+            <!-- Heal Stage 1: Heartbeat Addition -->
+            <div id="heal-stage-1" class="space-y-3">
+                <div class="text-sm font-bold text-rose-200">💓 Solve the Heartbeat Sum!</div>
+                <div id="heal-q1-text" class="text-3xl sm:text-4xl font-bold text-white bg-rose-950/50 py-3.5 rounded-2xl border-2 border-rose-400/60">6 + 5 = ?</div>
+                <div id="heal-q1-choices" class="grid grid-cols-3 gap-2.5"></div>
+            </div>
+
+            <!-- Heal Stage 2: Cozy Subtraction -->
+            <div id="heal-stage-2" class="hidden space-y-3">
+                <div id="heal-cure-names" class="text-sm font-bold text-amber-200">🧣 Solve the Cozy Subtraction!</div>
+                <div id="heal-q2-text" class="text-3xl sm:text-4xl font-bold text-white bg-emerald-950/50 py-3.5 rounded-2xl border-2 border-emerald-400/60">12 - 4 = ?</div>
+                <div id="heal-q2-choices" class="grid grid-cols-3 gap-2.5"></div>
+            </div>
+
+            <!-- Heal Stage 3: Pick a Get-Well Sticker -->
+            <div id="heal-stage-3" class="hidden space-y-3">
+                <div class="text-sm font-bold text-emerald-300">Pick a celebratory sticker for the Recovery Playpen!</div>
+                <div class="grid grid-cols-3 gap-2.5">
+                    <button onclick="completeHealing('⭐')" class="bubble-btn bg-slate-800 hover:bg-slate-700 border-2 border-amber-400 rounded-2xl py-3 flex flex-col items-center">
+                        <span class="text-3xl">⭐</span>
+                        <span class="text-xs font-bold text-amber-200 mt-1">Super Star</span>
+                    </button>
+                    <button onclick="completeHealing('💖')" class="bubble-btn bg-slate-800 hover:bg-slate-700 border-2 border-rose-400 rounded-2xl py-3 flex flex-col items-center">
+                        <span class="text-3xl">💖</span>
+                        <span class="text-xs font-bold text-rose-200 mt-1">Big Heart</span>
+                    </button>
+                    <button onclick="completeHealing('🎄')" class="bubble-btn bg-slate-800 hover:bg-slate-700 border-2 border-emerald-400 rounded-2xl py-3 flex flex-col items-center">
+                        <span class="text-3xl">🎄</span>
+                        <span class="text-xs font-bold text-emerald-200 mt-1">Tree Badge</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Welcome Overlay -->
+    <div id="welcome-modal" class="absolute inset-0 bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-4 z-40">
+        <div class="bg-slate-900 border-4 border-red-500 rounded-3xl max-w-lg w-full p-6 sm:p-8 shadow-2xl text-center">
+            <div class="flex justify-center gap-2 text-4xl sm:text-5xl mb-2">
+                <span>🐶</span><span>🐻</span><span>🐱</span><span>🦌</span>
+            </div>
+            <h1 class="text-2xl sm:text-3xl font-bold text-white mb-2">Paws & Claws: Christmas Hospital</h1>
+            <p class="text-slate-300 text-sm sm:text-base mb-5 leading-relaxed">
+                Explore the snowy Christmas village by lantern light! Rescue chilly animals, check in with <strong class="text-rose-400">Nurse Reindeer</strong> inside the clinic, and visit the <strong class="text-amber-300">Bakery</strong>, <strong class="text-sky-300">Factory</strong>, <strong class="text-red-400">Post Office</strong>, &amp; <strong class="text-orange-300">Cocoa Cafe</strong>!
+            </p>
+            <div class="bg-slate-800/90 rounded-2xl p-3.5 text-left text-xs sm:text-sm text-slate-200 space-y-1.5 mb-5 border border-slate-700">
+                <div>🌉 <strong>Cross the Bridges:</strong> Use the wooden bridges to cross the icy woodland river!</div>
+                <div>🏠 <strong>Walk Inside Buildings:</strong> Walk right into the Hospital, Factory, Cafe, Bakery &amp; Post Office!</div>
+                <div>🩺 <strong>Healed Playpen:</strong> Every healed friend joins the big playpen next to the hospital to dance!</div>
+            </div>
+            <button onclick="startGame()" class="bubble-btn w-full bg-gradient-to-r from-red-600 via-rose-500 to-amber-500 text-white font-bold text-lg sm:text-xl py-3.5 rounded-2xl shadow-xl border-4 border-amber-200">
+                🎄 Play Christmas Rescue!
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // ==========================================
+        // 1. AUDIO SYNTHESIZER (Festive Sound Effects)
+        // ==========================================
+        let audioCtx = null;
+        function ensureAudio() {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+        }
+
+        function playSound(type) {
+            try {
+                ensureAudio();
+                const now = audioCtx.currentTime;
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+
+                if (type === 'sniff') {
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(520, now);
+                    osc.frequency.exponentialRampToValueAtTime(880, now + 0.14);
+                    gain.gain.setValueAtTime(0.14, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.22);
+                    osc.start(now);
+                    osc.stop(now + 0.22);
+                } else if (type === 'lift') {
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(160, now);
+                    osc.frequency.exponentialRampToValueAtTime(340, now + 0.28);
+                    gain.gain.setValueAtTime(0.18, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.3);
+                    osc.start(now);
+                    osc.stop(now + 0.3);
+                } else if (type === 'tiptoe') {
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(740, now);
+                    osc.frequency.setValueAtTime(980, now + 0.08);
+                    gain.gain.setValueAtTime(0.11, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.18);
+                    osc.start(now);
+                    osc.stop(now + 0.18);
+                } else if (type === 'pickup') {
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(587.33, now);
+                    osc.frequency.setValueAtTime(880, now + 0.09);
+                    gain.gain.setValueAtTime(0.14, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.25);
+                    osc.start(now);
+                    osc.stop(now + 0.25);
+                } else if (type === 'pop') {
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(440, now);
+                    osc.frequency.exponentialRampToValueAtTime(720, now + 0.1);
+                    gain.gain.setValueAtTime(0.12, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.12);
+                    osc.start(now);
+                    osc.stop(now + 0.12);
+                } else if (type === 'fanfare') {
+                    const notes = [523.25, 659.25, 783.99, 1046.5];
+                    notes.forEach((freq, i) => {
+                        const o = audioCtx.createOscillator();
+                        const g = audioCtx.createGain();
+                        o.type = 'triangle';
+                        o.connect(g);
+                        g.connect(audioCtx.destination);
+                        o.frequency.setValueAtTime(freq, now + i * 0.1);
+                        g.gain.setValueAtTime(0.16, now + i * 0.1);
+                        g.gain.exponentialRampToValueAtTime(0.01, now + i * 0.1 + 0.32);
+                        o.start(now + i * 0.1);
+                        o.stop(now + i * 0.1 + 0.32);
+                    });
+                }
+            } catch (e) {}
+        }
+
+        // ==========================================
+        // 2. GAME DATA & BIGGER CHRISTMAS MAP CONSTANTS
+        // ==========================================
+        const WORLD_LIMIT = 88;
+        const HOSPITAL_POS = { x: 0, z: 0 };
+        const HEALING_BED_POS = { x: 0, z: -1.4 };
+        const PLAYPEN_CENTER = { x: -13.5, z: 4.5 };
+        const PLAYPEN_RADIUS = 5.6;
+
+        // 4 Walk-In Crafting Buildings around the Expanded Christmas Map
+        const STATIONS = {
+            bakery: {
+                id: 'bakery',
+                name: 'Cozy Christmas Bakery',
+                emoji: '🥧',
+                x: -54, z: 0,
+                padX: -54, padZ: 0.5,
+                color: 0xf59e0b,
+                choices: ['🍒', '🪨', '🧦'],
+                correctChoice: '🍒',
+                choicePrompt: 'Pick the sweet berry for the oven!',
+                meterLabel: '🥣 Tap fast to whip the Christmas batter!',
+                starLabel: '🔔 Catch the Oven Bell to finish!'
+            },
+            factory: {
+                id: 'factory',
+                name: 'Toy & Remedy Factory',
+                emoji: '🏭',
+                x: 0, z: -54,
+                padX: 0, padZ: -53.5,
+                color: 0x38bdf8,
+                choices: ['🎀', '🐟', '❄️'],
+                correctChoice: '🎀',
+                choicePrompt: 'Pick the magic ribbon for the machine!',
+                meterLabel: '⚙️ Tap fast to power the Toy Press!',
+                starLabel: '✨ Catch the Sparkle Gear to finish!'
+            },
+            post: {
+                id: 'post',
+                name: "Santa's Post Office",
+                emoji: '✉️',
+                x: 54, z: 0,
+                padX: 54, padZ: 0.5,
+                color: 0xef4444,
+                choices: ['📮', '🥕', '🧊'],
+                correctChoice: '📮',
+                choicePrompt: 'Pick the North Pole stamp!',
+                meterLabel: '✨ Tap fast to sprinkle Reindeer Dust!',
+                starLabel: '🎅 Catch Santa’s Bell to seal the card!'
+            },
+            cafe: {
+                id: 'cafe',
+                name: 'Gingerbread Hot Cocoa Cafe',
+                emoji: '☕',
+                x: 0, z: 54,
+                padX: 0, padZ: 54.5,
+                color: 0xd97706,
+                choices: ['🍫', '🌲', '🧤'],
+                correctChoice: '🍫',
+                choicePrompt: 'Pick the rich chocolate bar!',
+                meterLabel: '☁️ Tap fast to froth the marshmallows!',
+                starLabel: '🍬 Catch the Candy Cane to stir!'
+            }
+        };
+
+        // Patients & Multi-Step Crafted Cures
+        const PATIENTS = [
+            {
+                name: 'Pippin the Baby Penguin',
+                type: 'penguin',
+                color: 0x1e293b,
+                bellyColor: 0xf8fafc,
+                ailment: 'shivering flippers',
+                spawn: { x: 46, z: 42 }, // Near the Frozen Skating Pond across the bridge!
+                obstacle: { x: 34, z: 22, type: 'ice_boulder' },
+                cures: [
+                    { rawName: 'Holly Berries', rawEmoji: '🍒', station: 'bakery', craftedName: 'Warm Berry Pie', craftedEmoji: '🥧', rawPos: { x: -34, z: -26 } },
+                    { rawName: 'Cozy Wool', rawEmoji: '🧶', station: 'factory', craftedName: 'Candy-Cane Scarf', craftedEmoji: '🧣', rawPos: { x: 32, z: -38 } }
+                ]
+            },
+            {
+                name: 'Snowball the Polar Bear Cub',
+                type: 'polar_bear',
+                color: 0xf8fafc,
+                bellyColor: 0xe2e8f0,
+                ailment: 'a chilly sneeze',
+                spawn: { x: -46, z: -46 }, // Near Crystal Ice Caves
+                obstacle: { x: -28, z: -28, type: 'ice_boulder' },
+                cures: [
+                    { rawName: 'Mint Leaves', rawEmoji: '🌿', station: 'cafe', craftedName: 'Marshmallow Cocoa', craftedEmoji: '☕', rawPos: { x: -26, z: 36 } },
+                    { rawName: 'Golden Envelope', rawEmoji: '📜', station: 'post', craftedName: 'Santa Get-Well Card', craftedEmoji: '✉️', rawPos: { x: 38, z: -22 } }
+                ]
+            },
+            {
+                name: 'Pip the Little Robin',
+                type: 'robin',
+                color: 0x9a3412,
+                bellyColor: 0xef4444,
+                ailment: 'a frosted wing',
+                spawn: { x: 48, z: -38 }, // East Pine Woods across North Bridge
+                obstacle: null,
+                cures: [
+                    { rawName: 'Cinnamon Stick', rawEmoji: '🪵', station: 'bakery', craftedName: 'Spiced Gingerbread', craftedEmoji: '🍪', rawPos: { x: -42, z: 22 } },
+                    { rawName: 'Star Dust', rawEmoji: '✨', station: 'post', craftedName: 'Magic Flight Dust', craftedEmoji: '🪄', rawPos: { x: 34, z: 34 } }
+                ]
+            },
+            {
+                name: 'Mistletoe the Baby Moose',
+                type: 'moose',
+                color: 0x78350f,
+                bellyColor: 0xb45309,
+                ailment: 'tangled tinsel antlers',
+                spawn: { x: -44, z: 44 }, // South-West Snow Woods
+                obstacle: { x: -24, z: 24, type: 'ice_boulder' },
+                cures: [
+                    { rawName: 'Pine Sap', rawEmoji: '🌲', station: 'factory', craftedName: 'Antler Polish Balm', craftedEmoji: '🧴', rawPos: { x: 32, z: -44 } },
+                    { rawName: 'Sweet Honey', rawEmoji: '🍯', station: 'cafe', craftedName: 'Warm Honey Tea', craftedEmoji: '🫖', rawPos: { x: -34, z: -38 } }
+                ]
+            }
+        ];
+
+        // State Variables
+        let starsEarned = 0;
+        let currentPatientIndex = 0;
+        let missionPhase = 'find_patient'; // 'find_patient' | 'bring_to_hospital' | 'gather_and_craft' | 'return_to_heal'
+        let activeLeader = 'dog';
+        let cameraZoomOut = false;
+
+        let cureStates = [];
+        let activeCraftModalCureIdx = -1;
+        let craftStep = 1;
+        let craftMathAnswers = { step1: 0, step2: 0, step3: 0 };
+
+        let healStep = 1;
+        let healMathAnswers = { step1: 0, step2: 0 };
+
+        const keysPressed = {};
+        let targetWaypoint = null;
+
+        // ==========================================
+        // 3. THREE.JS SCENE SETUP (Optimized for Cool Battery Life)
+        // ==========================================
+        const container = document.getElementById('canvas-container');
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x09152b);
+        scene.fog = new THREE.FogExp2(0x09152b, 0.011);
+
+        const camera = new THREE.PerspectiveCamera(44, window.innerWidth / window.innerHeight, 0.1, 210);
+        camera.position.set(0, 21, 24);
+        camera.lookAt(0, 0, 0);
+
+        const renderer = new THREE.WebGLRenderer({
+            antialias: true,
+            powerPreference: 'low-power'
+        });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.25));
+        renderer.shadowMap.enabled = false;
+        container.appendChild(renderer.domElement);
+
+        // Starry Winter Night Sky & Glowing Moon
+        const moonMesh = new THREE.Mesh(
+            new THREE.SphereGeometry(3.2, 14, 14),
+            new THREE.MeshBasicMaterial({ color: 0xfef08a })
+        );
+        moonMesh.position.set(-48, 48, -68);
+        scene.add(moonMesh);
+
+        // Soft Ambient Lighting + Warm Squad Lantern
+        const hemiLight = new THREE.HemisphereLight(0x93c5fd, 0x1e293b, 0.85);
+        scene.add(hemiLight);
+
+        const dirLight = new THREE.DirectionalLight(0xcbd5e1, 0.45);
+        dirLight.position.set(24, 38, 22);
+        scene.add(dirLight);
+
+        const squadLanternLight = new THREE.PointLight(0xffb703, 2.3, 28, 1.3);
+        squadLanternLight.position.set(0, 3.2, 8);
+        scene.add(squadLanternLight);
+
+        // ==========================================
+        // 4. SNOWY LANDSCAPE, RIVER & BRIDGES, ICE CAVES, SKATING POND & TRAILS
+        // ==========================================
+        const ground = new THREE.Mesh(
+            new THREE.PlaneGeometry(220, 220),
+            new THREE.MeshLambertMaterial({ color: 0xe2e8f0 })
+        );
+        ground.rotation.x = -Math.PI / 2;
+        scene.add(ground);
+
+        // Winding Woodland Brook & Cozy Wooden Bridges (East of Hospital Plaza)
+        const RIVER_X = 24;
+        const BRIDGES_Z = [0, -32];
+        const riverMat = new THREE.MeshLambertMaterial({ color: 0x38bdf8 });
+        const riverSnowBankMat = new THREE.MeshLambertMaterial({ color: 0xf8fafc });
+
+        const riverStrip = new THREE.Mesh(new THREE.PlaneGeometry(5.0, 220), riverMat);
+        riverStrip.rotation.x = -Math.PI / 2;
+        riverStrip.position.set(RIVER_X, 0.035, 0);
+        scene.add(riverStrip);
+
+        [-2.65, 2.65].forEach(bankOffset => {
+            const bank = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.14, 220), riverSnowBankMat);
+            bank.position.set(RIVER_X + bankOffset, 0.07, 0);
+            scene.add(bank);
+        });
+
+        // Build Festive Wooden Bridges over the Brook
+        const bridgeWoodMat = new THREE.MeshLambertMaterial({ color: 0x92400e });
+        const bridgeRedRailMat = new THREE.MeshLambertMaterial({ color: 0xdc2626 });
+
+        BRIDGES_Z.forEach(bz => {
+            const bridgeGroup = new THREE.Group();
+            bridgeGroup.position.set(RIVER_X, 0, bz);
+            for (let p = -3.4; p <= 3.4; p += 0.68) {
+                const archY = 0.25 + (1 - Math.pow(p / 3.6, 2)) * 0.45;
+                const plank = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.18, 6.4), bridgeWoodMat);
+                plank.position.set(p, archY, 0);
+                bridgeGroup.add(plank);
+            }
+            [-3.0, 3.0].forEach(rz => {
+                const rail = new THREE.Mesh(new THREE.BoxGeometry(6.8, 0.18, 0.18), bridgeRedRailMat);
+                rail.position.set(0, 1.35, rz);
+                bridgeGroup.add(rail);
+                [-2.8, 0, 2.8].forEach(px => {
+                    const post = new THREE.Mesh(new THREE.BoxGeometry(0.22, 1.35, 0.22), bridgeWoodMat);
+                    post.position.set(px, 0.72, rz);
+                    bridgeGroup.add(post);
+                });
+            });
+            scene.add(bridgeGroup);
+        });
+
+        // Cobblestone / Packed Snow Village Plaza & Cardinal Roads
+        const pathMat = new THREE.MeshLambertMaterial({ color: 0x94a3b8 });
+        const plaza = new THREE.Mesh(new THREE.CircleGeometry(14, 24), pathMat);
+        plaza.rotation.x = -Math.PI / 2;
+        plaza.position.y = 0.03;
+        scene.add(plaza);
+
+        const ewRoad = new THREE.Mesh(new THREE.PlaneGeometry(118, 4.4), pathMat);
+        ewRoad.rotation.x = -Math.PI / 2;
+        ewRoad.position.set(0, 0.02, 0);
+        scene.add(ewRoad);
+
+        const nsRoad = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 118), pathMat);
+        nsRoad.rotation.x = -Math.PI / 2;
+        nsRoad.position.set(0, 0.025, 0);
+        scene.add(nsRoad);
+
+        // Slippery Frozen Skating Pond (South-East Region)
+        const POND_CENTER = { x: 46, z: 42 };
+        const POND_RADIUS = 11.5;
+        const pondMesh = new THREE.Mesh(
+            new THREE.CircleGeometry(POND_RADIUS, 28),
+            new THREE.MeshPhongMaterial({ color: 0x7dd3fc, shininess: 90 })
+        );
+        pondMesh.rotation.x = -Math.PI / 2;
+        pondMesh.position.set(POND_CENTER.x, 0.04, POND_CENTER.z);
+        scene.add(pondMesh);
+
+        // Crystal Ice Caves (North-West Region)
+        const CAVE_CENTER = { x: -46, z: -46 };
+        const iceMat = new THREE.MeshPhongMaterial({ color: 0x38bdf8, emissive: 0x0369a1, emissiveIntensity: 0.35, shininess: 80 });
+        for (let i = 0; i < 6; i++) {
+            const angle = (i / 5) * Math.PI - Math.PI * 0.1;
+            const arch = new THREE.Mesh(new THREE.ConeGeometry(2.4, 6.8, 6), iceMat);
+            arch.position.set(
+                CAVE_CENTER.x + Math.cos(angle) * 7.5,
+                2.8,
+                CAVE_CENTER.z - Math.sin(angle) * 6.5
+            );
+            arch.rotation.z = (i - 2.5) * 0.25;
+            scene.add(arch);
+        }
+
+        // ==========================================
+        // 5. CHRISTMAS TREES, CANDY-CANE LAMPS & SNOWMEN
+        // ==========================================
+        const trunkMat = new THREE.MeshLambertMaterial({ color: 0x5c3a21 });
+        const pineMat = new THREE.MeshLambertMaterial({ color: 0x15803d });
+        const snowCapMat = new THREE.MeshLambertMaterial({ color: 0xffffff });
+        const starGoldMat = new THREE.MeshBasicMaterial({ color: 0xfacc15 });
+        const ornamentMats = [
+            new THREE.MeshBasicMaterial({ color: 0xef4444 }),
+            new THREE.MeshBasicMaterial({ color: 0xfacc15 }),
+            new THREE.MeshBasicMaterial({ color: 0x38bdf8 })
+        ];
+
+        function createChristmasTree(x, z, scale = 1, decorated = true) {
+            const tree = new THREE.Group();
+            tree.position.set(x, 0, z);
+
+            const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.32 * scale, 0.45 * scale, 1.3 * scale, 7), trunkMat);
+            trunk.position.y = 0.65 * scale;
+            tree.add(trunk);
+
+            [2.0, 1.5, 1.0].forEach((r, idx) => {
+                const cone = new THREE.Mesh(new THREE.ConeGeometry(r * scale, 2.1 * scale, 8), pineMat);
+                cone.position.y = (1.9 + idx * 1.15) * scale;
+                tree.add(cone);
+
+                const cap = new THREE.Mesh(new THREE.ConeGeometry(r * 0.52 * scale, 0.85 * scale, 8), snowCapMat);
+                cap.position.y = (2.5 + idx * 1.15) * scale;
+                tree.add(cap);
+            });
+
+            if (decorated) {
+                const topper = new THREE.Mesh(new THREE.OctahedronGeometry(0.35 * scale, 0), starGoldMat);
+                topper.position.y = 5.4 * scale;
+                tree.add(topper);
+
+                for (let o = 0; o < 5; o++) {
+                    const ang = (o / 5) * Math.PI * 2;
+                    const tier = o % 2;
+                    const rad = (1.55 - tier * 0.45) * scale;
+                    const orb = new THREE.Mesh(new THREE.SphereGeometry(0.16 * scale, 6, 6), ornamentMats[o % ornamentMats.length]);
+                    orb.position.set(Math.cos(ang) * rad, (1.7 + tier * 1.15) * scale, Math.sin(ang) * rad);
+                    tree.add(orb);
+                }
+            }
+            scene.add(tree);
+            return tree;
+        }
+
+        // Candy-Cane Lampposts along Roads
+        const lampRedMat = new THREE.MeshBasicMaterial({ color: 0xef4444 });
+        const lampGlowMat = new THREE.MeshBasicMaterial({ color: 0xfef08a });
+        function createCandyLamp(x, z) {
+            const lamp = new THREE.Group();
+            lamp.position.set(x, 0, z);
+            const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.13, 3.4, 6), lampRedMat);
+            pole.position.y = 1.7;
+            const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.34, 8, 8), lampGlowMat);
+            bulb.position.y = 3.55;
+            lamp.add(pole, bulb);
+            scene.add(lamp);
+        }
+
+        [
+            [-14, -3.2], [-28, -3.2], [-42, -3.2],
+            [14, -3.2], [32, -3.2], [44, -3.2],
+            [-3.2, -14], [-3.2, -28], [-3.2, -42],
+            [-3.2, 14], [-3.2, 28], [-3.2, 42]
+        ].forEach(([lx, lz]) => createCandyLamp(lx, lz));
+
+        // ==========================================
+        // 6. CENTRAL HOSPITAL, RECOVERY PLAYPEN & 4 WALK-IN STATIONS
+        // ==========================================
+        const hospitalGroup = new THREE.Group();
+        hospitalGroup.position.set(HOSPITAL_POS.x, 0, HOSPITAL_POS.z);
+        scene.add(hospitalGroup);
+
+        const wallMat = new THREE.MeshLambertMaterial({ color: 0xffffff });
+        const clinicTealMat = new THREE.MeshLambertMaterial({ color: 0x0ea5e9 });
+        const trimRedMat = new THREE.MeshLambertMaterial({ color: 0xdc2626 });
+        const roofMat = new THREE.MeshLambertMaterial({ color: 0xf8fafc, transparent: true, opacity: 1 });
+        const frontWallMat = new THREE.MeshLambertMaterial({ color: 0xffffff, transparent: true, opacity: 1 });
+
+        // Place Scenic Christmas Trees Around the Bigger Map (Keeping Paths, River & Buildings Clear)
+        for (let tx = -76; tx <= 76; tx += 15) {
+            for (let tz = -76; tz <= 76; tz += 15) {
+                const distHospital = Math.hypot(tx, tz);
+                const onRoad = Math.abs(tx) < 7.5 || Math.abs(tz) < 7.5;
+                const nearRiver = Math.abs(tx - RIVER_X) < 5.5;
+                const nearPond = Math.hypot(tx - POND_CENTER.x, tz - POND_CENTER.z) < POND_RADIUS + 4;
+                const nearCave = Math.hypot(tx - CAVE_CENTER.x, tz - CAVE_CENTER.z) < 12;
+                const nearStation = Object.values(STATIONS).some(s => Math.hypot(tx - s.x, tz - s.z) < 11);
+                if (distHospital > 18 && !onRoad && !nearRiver && !nearPond && !nearCave && !nearStation) {
+                    const jitterX = Math.sin(tx * 1.7 + tz) * 3.5;
+                    const jitterZ = Math.cos(tz * 1.3 - tx) * 3.5;
+                    createChristmasTree(tx + jitterX, tz + jitterZ, 0.95 + ((Math.abs(tx + tz) % 4) * 0.14), (Math.abs(tx + tz) % 3) === 0);
+                }
+            }
+        }
+
+        // Hospital Floor (Clean Medical Tile Look)
+        const hFloor = new THREE.Mesh(
+            new THREE.BoxGeometry(11.2, 0.28, 9.2),
+            new THREE.MeshLambertMaterial({ color: 0xe0f2fe })
+        );
+        hFloor.position.y = 0.14;
+        hospitalGroup.add(hFloor);
+
+        // Teal Lower Wainscoting & Crisp White Hospital Walls
+        const backWall = new THREE.Mesh(new THREE.BoxGeometry(11.2, 4.4, 0.35), wallMat);
+        backWall.position.set(0, 2.2, -4.4);
+        const leftWall = new THREE.Mesh(new THREE.BoxGeometry(0.35, 4.4, 9.2), wallMat);
+        leftWall.position.set(-5.4, 2.2, 0);
+        const rightWall = new THREE.Mesh(new THREE.BoxGeometry(0.35, 4.4, 9.2), wallMat);
+        rightWall.position.set(5.4, 2.2, 0);
+        hospitalGroup.add(backWall, leftWall, rightWall);
+
+        // Hospital Windows on Side Walls
+        const windowGlassMat = new THREE.MeshBasicMaterial({ color: 0xbae6fd });
+        [-5.52, 5.52].forEach(wx => {
+            [-1.8, 1.8].forEach(wz => {
+                const win = new THREE.Mesh(new THREE.BoxGeometry(0.15, 1.3, 1.5), windowGlassMat);
+                win.position.set(wx, 2.4, wz);
+                hospitalGroup.add(win);
+            });
+        });
+
+        // Front Wall Panels with Wide Open Entrance + Illuminated Red Cross Signboard
+        const frontLeft = new THREE.Mesh(new THREE.BoxGeometry(3.6, 4.4, 0.35), frontWallMat);
+        frontLeft.position.set(-3.8, 2.2, 4.4);
+        const frontRight = new THREE.Mesh(new THREE.BoxGeometry(3.6, 4.4, 0.35), frontWallMat);
+        frontRight.position.set(3.8, 2.2, 4.4);
+        const frontHeader = new THREE.Mesh(new THREE.BoxGeometry(4.0, 1.2, 0.35), frontWallMat);
+        frontHeader.position.set(0, 3.8, 4.4);
+
+        // Medical Cross Sign Plaque above Doors
+        const signBoard = new THREE.Mesh(new THREE.BoxGeometry(2.4, 1.5, 0.3), wallMat);
+        signBoard.position.set(0, 4.75, 4.55);
+        const crossV = new THREE.Mesh(new THREE.BoxGeometry(0.38, 1.1, 0.36), trimRedMat);
+        crossV.position.set(0, 4.75, 4.58);
+        const crossH = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.38, 0.36), trimRedMat);
+        crossH.position.set(0, 4.75, 4.58);
+        hospitalGroup.add(frontLeft, frontRight, frontHeader, signBoard, crossV, crossH);
+
+        // Hospital Roof with Red Trim (Fades dollhouse-style when squad walks inside!)
+        const hRoof = new THREE.Mesh(new THREE.ConeGeometry(8.4, 2.9, 4), roofMat);
+        hRoof.rotation.y = Math.PI / 4;
+        hRoof.position.set(0, 5.8, 0);
+        const roofRim = new THREE.Mesh(new THREE.BoxGeometry(11.6, 0.32, 9.6), trimRedMat);
+        roofRim.position.set(0, 4.45, 0);
+        hospitalGroup.add(hRoof, roofRim);
+
+        // Interior Medical Details: Medicine Cabinet & Heart Monitor
+        const medCabinet = new THREE.Mesh(new THREE.BoxGeometry(1.6, 2.2, 0.7), clinicTealMat);
+        medCabinet.position.set(-3.8, 1.2, -3.7);
+        const monitorStand = new THREE.Mesh(new THREE.BoxGeometry(0.7, 1.6, 0.7), wallMat);
+        monitorStand.position.set(3.9, 0.9, -2.5);
+        const monitorScreen = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.45, 0.1), new THREE.MeshBasicMaterial({ color: 0x22c55e }));
+        monitorScreen.position.set(3.9, 1.45, -2.12);
+        hospitalGroup.add(medCabinet, monitorStand, monitorScreen);
+
+        // Cozy Healing Bed Inside Hospital
+        const bedGroup = new THREE.Group();
+        bedGroup.position.set(HEALING_BED_POS.x, 0.25, HEALING_BED_POS.z);
+        const bedFrame = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.42, 2.4), new THREE.MeshLambertMaterial({ color: 0xdc2626 }));
+        const mattress = new THREE.Mesh(new THREE.BoxGeometry(3.1, 0.32, 2.1), new THREE.MeshLambertMaterial({ color: 0xfef3c7 }));
+        mattress.position.y = 0.28;
+        bedGroup.add(bedFrame, mattress);
+        hospitalGroup.add(bedGroup);
+
+        // Hospital Upgrade Props (Unlocked as Stars Increase!)
+        const plazaTree = createChristmasTree(11.5, 6.5, 1.35, true);
+        plazaTree.visible = false;
+
+        // BIG Cozy Recovery Playpen Next to the Hospital (Healed Animals Stay & Dance Here!)
+        const playpenGroup = new THREE.Group();
+        playpenGroup.position.set(PLAYPEN_CENTER.x, 0, PLAYPEN_CENTER.z);
+        const playpenFloor = new THREE.Mesh(
+            new THREE.CircleGeometry(PLAYPEN_RADIUS, 28),
+            new THREE.MeshLambertMaterial({ color: 0xfef3c7 })
+        );
+        playpenFloor.rotation.x = -Math.PI / 2;
+        playpenFloor.position.y = 0.04;
+        playpenGroup.add(playpenFloor);
+
+        const fenceMat = new THREE.MeshLambertMaterial({ color: 0xdc2626 });
+        for (let f = 0; f < 16; f++) {
+            const ang = (f / 16) * Math.PI * 2;
+            const post = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 1.1, 6), fenceMat);
+            post.position.set(Math.cos(ang) * PLAYPEN_RADIUS, 0.55, Math.sin(ang) * PLAYPEN_RADIUS);
+            playpenGroup.add(post);
+        }
+        scene.add(playpenGroup);
+
+        // Helper to Build Walk-In Themed Buildings (Factory, Cafe, Bakery, Post Office)
+        const stationPads = {};
+        const stationRoofs = {};
+        const stationFronts = {};
+        const factoryGears = [];
+
+        function buildCraftingStation(st) {
+            const grp = new THREE.Group();
+            grp.position.set(st.x, 0, st.z);
+
+            const isFactory = st.id === 'factory';
+            const isCafe = st.id === 'cafe';
+            const isBakery = st.id === 'bakery';
+
+            const wColor = isFactory ? 0x94a3b8 : isCafe ? 0x92400e : isBakery ? 0xfef3c7 : 0xb91c1c;
+            const rColor = isFactory ? 0x334155 : isCafe ? 0xffffff : isBakery ? 0xd97706 : 0x991b1b;
+            const fColor = isFactory ? 0xe2e8f0 : isCafe ? 0xfde68a : 0xfef9c3;
+
+            const sWallMat = new THREE.MeshLambertMaterial({ color: wColor });
+            const sRoofMat = new THREE.MeshLambertMaterial({ color: rColor, transparent: true, opacity: 1 });
+            const sFrontMat = new THREE.MeshLambertMaterial({ color: wColor, transparent: true, opacity: 1 });
+            stationRoofs[st.id] = sRoofMat;
+            stationFronts[st.id] = sFrontMat;
+
+            // Walk-In Floor
+            const floor = new THREE.Mesh(new THREE.BoxGeometry(9.6, 0.22, 8.2), new THREE.MeshLambertMaterial({ color: fColor }));
+            floor.position.y = 0.11;
+
+            // Back, Left & Right Walls
+            const bWall = new THREE.Mesh(new THREE.BoxGeometry(9.6, 4.0, 0.32), sWallMat);
+            bWall.position.set(0, 2.0, -3.95);
+            const lWall = new THREE.Mesh(new THREE.BoxGeometry(0.32, 4.0, 8.2), sWallMat);
+            lWall.position.set(-4.65, 2.0, 0);
+            const rWall = new THREE.Mesh(new THREE.BoxGeometry(0.32, 4.0, 8.2), sWallMat);
+            rWall.position.set(4.65, 2.0, 0);
+
+            // Front Wall with Wide Open Walk-In Doorway
+            const fLeft = new THREE.Mesh(new THREE.BoxGeometry(3.1, 4.0, 0.32), sFrontMat);
+            fLeft.position.set(-3.25, 2.0, 3.95);
+            const fRight = new THREE.Mesh(new THREE.BoxGeometry(3.1, 4.0, 0.32), sFrontMat);
+            fRight.position.set(3.25, 2.0, 3.95);
+            const fHeader = new THREE.Mesh(new THREE.BoxGeometry(3.4, 1.0, 0.32), sFrontMat);
+            fHeader.position.set(0, 3.5, 3.95);
+
+            grp.add(floor, bWall, lWall, rWall, fLeft, fRight, fHeader);
+
+            // Distinct Exterior & Interior Props for Each Building!
+            if (isFactory) {
+                // Sawtooth Industrial Roof + Tall Brick Smokestacks + Spinning Gears + Conveyor Belt Inside
+                const roof = new THREE.Mesh(new THREE.BoxGeometry(10.0, 0.5, 8.6), sRoofMat);
+                roof.position.y = 4.25;
+                grp.add(roof);
+
+                [-2.8, 2.8].forEach(sx => {
+                    const stack = new THREE.Mesh(
+                        new THREE.CylinderGeometry(0.45, 0.58, 3.2, 10),
+                        new THREE.MeshLambertMaterial({ color: 0xb91c1c })
+                    );
+                    stack.position.set(sx, 5.6, -2.2);
+                    const puff = new THREE.Mesh(
+                        new THREE.SphereGeometry(0.55, 8, 8),
+                        new THREE.MeshBasicMaterial({ color: 0xf8fafc })
+                    );
+                    puff.position.set(sx, 7.6, -2.2);
+                    grp.add(stack, puff);
+                });
+
+                // Spinning Factory Gears on Front Facade
+                [-3.2, 3.2].forEach(gx => {
+                    const gear = new THREE.Mesh(
+                        new THREE.TorusGeometry(0.65, 0.18, 6, 8),
+                        new THREE.MeshBasicMaterial({ color: 0xfacc15 })
+                    );
+                    gear.position.set(gx, 2.4, 4.2);
+                    grp.add(gear);
+                    factoryGears.push(gear);
+                });
+
+                // Interior Toy & Remedy Conveyor Workbench
+                const conveyor = new THREE.Mesh(
+                    new THREE.BoxGeometry(5.6, 1.0, 1.5),
+                    new THREE.MeshLambertMaterial({ color: 0x0284c7 })
+                );
+                conveyor.position.set(0, 0.6, -2.2);
+                const giftOnBelt = new THREE.Mesh(
+                    new THREE.BoxGeometry(0.7, 0.7, 0.7),
+                    new THREE.MeshBasicMaterial({ color: 0xf43f5e })
+                );
+                giftOnBelt.position.set(-1.2, 1.45, -2.2);
+                grp.add(conveyor, giftOnBelt);
+
+            } else if (isCafe) {
+                // Gingerbread Cottage Roof with Frosting Trim, Candy-Cane Pillars & Giant Cocoa Mug Sign!
+                const roof = new THREE.Mesh(new THREE.ConeGeometry(7.2, 2.8, 4), sRoofMat);
+                roof.rotation.y = Math.PI / 4;
+                roof.position.y = 5.4;
+                const icingTrim = new THREE.Mesh(
+                    new THREE.BoxGeometry(10.0, 0.35, 8.6),
+                    new THREE.MeshBasicMaterial({ color: 0xffffff })
+                );
+                icingTrim.position.y = 4.05;
+
+                // Giant Hot Cocoa Mug on the Roof!
+                const mug = new THREE.Mesh(
+                    new THREE.CylinderGeometry(0.85, 0.75, 1.3, 12),
+                    new THREE.MeshLambertMaterial({ color: 0xdc2626 })
+                );
+                mug.position.set(0, 4.8, 3.6);
+                const marshmallow = new THREE.Mesh(
+                    new THREE.CylinderGeometry(0.75, 0.75, 0.25, 12),
+                    new THREE.MeshBasicMaterial({ color: 0xffffff })
+                );
+                marshmallow.position.set(0, 5.45, 3.6);
+
+                // Candy-Cane Door Pillars
+                [-1.7, 1.7].forEach(px => {
+                    const pillar = new THREE.Mesh(
+                        new THREE.CylinderGeometry(0.18, 0.18, 3.0, 8),
+                        new THREE.MeshLambertMaterial({ color: 0xef4444 })
+                    );
+                    pillar.position.set(px, 1.5, 4.15);
+                    grp.add(pillar);
+                });
+
+                // Interior Cocoa Counter & Cozy Cafe Tables
+                const counter = new THREE.Mesh(
+                    new THREE.BoxGeometry(5.2, 1.1, 1.3),
+                    new THREE.MeshLambertMaterial({ color: 0x78350f })
+                );
+                counter.position.set(0, 0.65, -2.4);
+                [-2.6, 2.6].forEach(tx => {
+                    const table = new THREE.Mesh(
+                        new THREE.CylinderGeometry(0.75, 0.75, 0.85, 10),
+                        new THREE.MeshLambertMaterial({ color: 0xd97706 })
+                    );
+                    table.position.set(tx, 0.5, 1.2);
+                    grp.add(table);
+                });
+                grp.add(roof, icingTrim, mug, marshmallow, counter);
+
+            } else {
+                // Walk-In Bakery & Post Office Roof + Interior Counter
+                const roof = new THREE.Mesh(new THREE.ConeGeometry(7.2, 2.7, 4), sRoofMat);
+                roof.rotation.y = Math.PI / 4;
+                roof.position.y = 5.35;
+                const counter = new THREE.Mesh(
+                    new THREE.BoxGeometry(5.2, 1.1, 1.3),
+                    new THREE.MeshLambertMaterial({ color: 0x92400e })
+                );
+                counter.position.set(0, 0.65, -2.4);
+                grp.add(roof, counter);
+            }
+
+            // Glowing Crafting Pad INSIDE the Building!
+            const pad = new THREE.Mesh(
+                new THREE.CylinderGeometry(2.1, 2.1, 0.12, 20),
+                new THREE.MeshBasicMaterial({ color: st.color })
+            );
+            pad.position.set(st.padX - st.x, 0.25, st.padZ - st.z);
+            stationPads[st.id] = pad;
+            grp.add(pad);
+
+            scene.add(grp);
+        }
+
+        buildCraftingStation(STATIONS.bakery);
+        buildCraftingStation(STATIONS.factory);
+        buildCraftingStation(STATIONS.post);
+        buildCraftingStation(STATIONS.cafe);
+
+        // ==========================================
+        // 7. NURSE REINDEER & CUTE TOY-LIKE ANIMAL MODELS
+        // ==========================================
+        function createAnimalMesh(kind, mainColor, bellyColor = 0xfef3c7, scale = 1, hasHat = false) {
+            const g = new THREE.Group();
+            const bodyMat = new THREE.MeshLambertMaterial({ color: mainColor });
+            const bellyMat = new THREE.MeshLambertMaterial({ color: bellyColor });
+            const blackMat = new THREE.MeshBasicMaterial({ color: 0x1e293b });
+            const whiteMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+            const pinkCheekMat = new THREE.MeshBasicMaterial({ color: 0xfb7185 });
+
+            // Plump Rounded Torso & Cozy Tummy Patch
+            const body = new THREE.Mesh(new THREE.SphereGeometry(0.66 * scale, 14, 14), bodyMat);
+            body.scale.set(1.0, 1.05, 1.15);
+            body.position.y = 0.72 * scale;
+            g.add(body);
+
+            const belly = new THREE.Mesh(new THREE.SphereGeometry(0.46 * scale, 12, 12), bellyMat);
+            belly.position.set(0, 0.68 * scale, 0.42 * scale);
+            g.add(belly);
+
+            // Chubby Little Paws / Feet
+            [[-0.32, 0.38], [0.32, 0.38], [-0.32, -0.35], [0.32, -0.35]].forEach(([px, pz]) => {
+                const paw = new THREE.Mesh(new THREE.SphereGeometry(0.2 * scale, 10, 10), bodyMat);
+                paw.position.set(px * scale, 0.2 * scale, pz * scale);
+                g.add(paw);
+            });
+
+            // Big Expressive Toy Head
+            const head = new THREE.Mesh(new THREE.SphereGeometry(0.58 * scale, 14, 14), bodyMat);
+            head.position.set(0, 1.48 * scale, 0.24 * scale);
+            g.add(head);
+
+            // Rounded Snout / Beak
+            const isBird = (kind === 'penguin' || kind === 'robin');
+            if (isBird) {
+                const beak = new THREE.Mesh(
+                    new THREE.ConeGeometry(0.18 * scale, 0.36 * scale, 8),
+                    new THREE.MeshLambertMaterial({ color: 0xf59e0b })
+                );
+                beak.rotation.x = Math.PI / 2;
+                beak.position.set(0, 1.42 * scale, 0.85 * scale);
+                g.add(beak);
+            } else {
+                const snout = new THREE.Mesh(new THREE.SphereGeometry(0.26 * scale, 10, 10), bellyMat);
+                snout.scale.set(1.15, 0.85, 1.0);
+                snout.position.set(0, 1.38 * scale, 0.72 * scale);
+                const nose = new THREE.Mesh(
+                    new THREE.SphereGeometry(0.11 * scale, 8, 8),
+                    kind === 'reindeer' ? new THREE.MeshBasicMaterial({ color: 0xef4444 }) : blackMat
+                );
+                nose.position.set(0, 1.46 * scale, 0.93 * scale);
+                g.add(snout, nose);
+            }
+
+            // Sparkling Eyes & Rosy Cheeks
+            [-0.22, 0.22].forEach(ex => {
+                const eye = new THREE.Mesh(new THREE.SphereGeometry(0.095 * scale, 8, 8), blackMat);
+                eye.position.set(ex * scale, 1.58 * scale, 0.72 * scale);
+                const glint = new THREE.Mesh(new THREE.SphereGeometry(0.038 * scale, 6, 6), whiteMat);
+                glint.position.set((ex + 0.03) * scale, 1.61 * scale, 0.79 * scale);
+                const cheek = new THREE.Mesh(new THREE.SphereGeometry(0.09 * scale, 8, 8), pinkCheekMat);
+                cheek.position.set((ex * 1.45) * scale, 1.42 * scale, 0.68 * scale);
+                g.add(eye, glint, cheek);
+            });
+
+            // Tail
+            if (kind === 'dog' || kind === 'cat') {
+                const tail = new THREE.Mesh(new THREE.CylinderGeometry(0.08 * scale, 0.11 * scale, 0.55 * scale, 8), bodyMat);
+                tail.position.set(0, 0.92 * scale, -0.72 * scale);
+                tail.rotation.x = -0.6;
+                g.add(tail);
+            } else if (!isBird) {
+                const puffTail = new THREE.Mesh(new THREE.SphereGeometry(0.2 * scale, 8, 8), bellyMat);
+                puffTail.position.set(0, 0.82 * scale, -0.74 * scale);
+                g.add(puffTail);
+            }
+
+            // Species-Specific Ears, Wings & Antlers
+            if (kind === 'dog') {
+                [-0.48, 0.48].forEach(ex => {
+                    const ear = new THREE.Mesh(new THREE.SphereGeometry(0.22 * scale, 10, 10), new THREE.MeshLambertMaterial({ color: 0x92400e }));
+                    ear.scale.set(0.6, 1.45, 0.85);
+                    ear.position.set(ex * scale, 1.46 * scale, 0.2 * scale);
+                    ear.rotation.z = ex > 0 ? -0.25 : 0.25;
+                    g.add(ear);
+                });
+            } else if (kind === 'bear' || kind === 'polar_bear') {
+                [-0.4, 0.4].forEach(ex => {
+                    const ear = new THREE.Mesh(new THREE.SphereGeometry(0.19 * scale, 10, 10), bodyMat);
+                    ear.position.set(ex * scale, 1.96 * scale, 0.2 * scale);
+                    g.add(ear);
+                });
+            } else if (kind === 'cat') {
+                [-0.34, 0.34].forEach(ex => {
+                    const ear = new THREE.Mesh(new THREE.ConeGeometry(0.2 * scale, 0.4 * scale, 4), bodyMat);
+                    ear.position.set(ex * scale, 2.02 * scale, 0.22 * scale);
+                    g.add(ear);
+                });
+            } else if (kind === 'reindeer' || kind === 'moose') {
+                const antlerMat = new THREE.MeshLambertMaterial({ color: 0xfde68a });
+                [-0.28, 0.28].forEach(ax => {
+                    const antler = new THREE.Mesh(new THREE.CylinderGeometry(0.055 * scale, 0.075 * scale, 0.72 * scale, 6), antlerMat);
+                    antler.position.set(ax * scale, 2.15 * scale, 0.16 * scale);
+                    antler.rotation.z = ax > 0 ? -0.3 : 0.3;
+                    const branch = new THREE.Mesh(new THREE.CylinderGeometry(0.04 * scale, 0.05 * scale, 0.35 * scale, 6), antlerMat);
+                    branch.position.set((ax * 1.35) * scale, 2.22 * scale, 0.22 * scale);
+                    branch.rotation.z = ax > 0 ? -0.85 : 0.85;
+                    g.add(antler, branch);
+                });
+            } else if (isBird) {
+                [-0.65, 0.65].forEach(wx => {
+                    const wing = new THREE.Mesh(new THREE.SphereGeometry(0.28 * scale, 10, 10), bodyMat);
+                    wing.scale.set(0.45, 1.35, 0.9);
+                    wing.position.set(wx * scale, 0.78 * scale, 0.05 * scale);
+                    wing.rotation.z = wx > 0 ? -0.35 : 0.35;
+                    g.add(wing);
+                });
+            }
+
+            if (hasHat) {
+                const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.28 * scale, 0.32 * scale, 0.22 * scale, 12), whiteMat);
+                cap.position.set(0, 2.08 * scale, 0.25 * scale);
+                const cross = new THREE.Mesh(new THREE.BoxGeometry(0.18 * scale, 0.18 * scale, 0.06 * scale), new THREE.MeshBasicMaterial({ color: 0xef4444 }));
+                cross.position.set(0, 2.09 * scale, 0.54 * scale);
+                g.add(cap, cross);
+            }
+
+            return g;
+        }
+
+        // Nurse Reindeer Inside Hospital
+        const nurseReindeer = createAnimalMesh('reindeer', 0x92400e, 0xfef3c7, 1.08, true);
+        nurseReindeer.position.set(2.3, 0.25, -1.4);
+        nurseReindeer.rotation.y = -0.65;
+        hospitalGroup.add(nurseReindeer);
+
+        // ==========================================
+        // 8. HERO SQUAD (Dr. Dog, Dr. Bear, Nurse Cat + Lantern)
+        // ==========================================
+        const heroes = {
+            dog: createAnimalMesh('dog', 0xd97706, 0xfef3c7, 0.95, true),
+            bear: createAnimalMesh('bear', 0x78350f, 0xd97706, 1.15, true),
+            cat: createAnimalMesh('cat', 0x94a3b8, 0xf8fafc, 0.88, true)
+        };
+
+        heroes.dog.position.set(0, 0, 8);
+        heroes.bear.position.set(-1.3, 0, 9.2);
+        heroes.cat.position.set(1.3, 0, 9.2);
+        scene.add(heroes.dog, heroes.bear, heroes.cat);
+
+        // Glowing Brass Rescue Lantern Carried by Active Leader
+        const lanternMesh = new THREE.Group();
+        const lanternBulb = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.16, 0.16, 0.34, 8),
+            new THREE.MeshBasicMaterial({ color: 0xfef08a })
+        );
+        lanternMesh.add(lanternBulb);
+        scene.add(lanternMesh);
+
+        // ==========================================
+        // 9. SNOWFALL, PATIENT, OBSTACLES & SCENT TRAIL
+        // ==========================================
+        const SNOW_COUNT = 220;
+        const snowGeo = new THREE.BufferGeometry();
+        const snowPositions = new Float32Array(SNOW_COUNT * 3);
+        for (let i = 0; i < SNOW_COUNT; i++) {
+            snowPositions[i * 3] = (Math.random() - 0.5) * 140;
+            snowPositions[i * 3 + 1] = Math.random() * 26;
+            snowPositions[i * 3 + 2] = (Math.random() - 0.5) * 140;
+        }
+        snowGeo.setAttribute('position', new THREE.BufferAttribute(snowPositions, 3));
+        const snowSystem = new THREE.Points(
+            snowGeo,
+            new THREE.PointsMaterial({ color: 0xffffff, size: 0.34, transparent: true, opacity: 0.85 })
+        );
+        scene.add(snowSystem);
+
+        let patientMesh = null;
+        let obstacles = [];
+        let rawIngredientMeshes = [];
+        const healedPlaypenAnimals = [];
+
+        const scentDots = [];
+        for (let i = 0; i < 12; i++) {
+            const dot = new THREE.Mesh(
+                new THREE.SphereGeometry(0.28, 6, 6),
+                new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.85 })
+            );
+            dot.visible = false;
+            scene.add(dot);
+            scentDots.push(dot);
+        }
+        let scentTimer = 0;
+
+        function clearMissionEntities() {
+            if (patientMesh) { scene.remove(patientMesh); patientMesh = null; }
+            obstacles.forEach(o => scene.remove(o.mesh));
+            obstacles = [];
+            rawIngredientMeshes.forEach(m => scene.remove(m.mesh));
+            rawIngredientMeshes = [];
+        }
+
+        function spawnCurrentPatient() {
+            clearMissionEntities();
+            const pData = PATIENTS[currentPatientIndex % PATIENTS.length];
+            missionPhase = 'find_patient';
+
+            patientMesh = createAnimalMesh(pData.type, pData.color, pData.bellyColor, 0.9, false);
+            patientMesh.position.set(pData.spawn.x, 0, pData.spawn.z);
+            scene.add(patientMesh);
+
+            if (pData.obstacle) {
+                const rock = new THREE.Mesh(
+                    new THREE.DodecahedronGeometry(1.45, 0),
+                    new THREE.MeshPhongMaterial({ color: 0x7dd3fc, shininess: 85 })
+                );
+                rock.position.set(pData.obstacle.x, 1.1, pData.obstacle.z);
+                scene.add(rock);
+                obstacles.push({ mesh: rock, x: pData.obstacle.x, z: pData.obstacle.z, cleared: false });
+            }
+
+            cureStates = pData.cures.map(c => ({
+                ...c,
+                isGathered: false,
+                isCrafted: false
+            }));
+
+            document.getElementById('cure-checklist').classList.add('hidden');
+            updateMissionUI(`Find ${pData.name} (${pData.ailment}) using the Village Map!`, '🐾');
+        }
+
+        function spawnRawIngredients() {
+            rawIngredientMeshes.forEach(m => scene.remove(m.mesh));
+            rawIngredientMeshes = [];
+
+            cureStates.forEach((c, idx) => {
+                if (c.isGathered) return;
+                const grp = new THREE.Group();
+                grp.position.set(c.rawPos.x, 0.75, c.rawPos.z);
+
+                const orb = new THREE.Mesh(
+                    new THREE.OctahedronGeometry(0.55, 0),
+                    new THREE.MeshBasicMaterial({ color: idx === 0 ? 0xfacc15 : 0x38bdf8 })
+                );
+                const ring = new THREE.Mesh(
+                    new THREE.RingGeometry(0.75, 1.15, 16),
+                    new THREE.MeshBasicMaterial({ color: 0xfef08a, side: THREE.DoubleSide })
+                );
+                ring.rotation.x = -Math.PI / 2;
+                ring.position.y = -0.65;
+                grp.add(orb, ring);
+                scene.add(grp);
+                rawIngredientMeshes.push({ mesh: grp, cureIdx: idx, x: c.rawPos.x, z: c.rawPos.z });
+            });
+        }
+
+        function renderCureChecklist() {
+            const box = document.getElementById('cure-checklist');
+            box.classList.remove('hidden');
+            box.innerHTML = cureStates.map(c => {
+                const st = STATIONS[c.station];
+                let statusBadge = `<span class="text-amber-300">1. Find ${c.rawEmoji} ${c.rawName}</span>`;
+                if (c.isGathered && !c.isCrafted) {
+                    statusBadge = `<span class="text-sky-300">2. Go inside ${st.emoji} ${st.name}</span>`;
+                } else if (c.isCrafted) {
+                    statusBadge = `<span class="line-through text-emerald-300">✅ ${c.craftedEmoji} ${c.craftedName} Ready!</span>`;
+                }
+                return `<div class="flex items-center justify-between bg-slate-800/80 px-2.5 py-1 rounded-lg text-[11px] font-bold text-white border border-slate-700">
+                    <span>${c.craftedEmoji} ${c.craftedName}</span>
+                    ${statusBadge}
+                </div>`;
+            }).join('');
+        }
+
+        function updateMissionUI(text, icon) {
+            document.getElementById('mission-text').textContent = text;
+            document.getElementById('mission-icon').textContent = icon;
+        }
+
+        let toastTimeout = null;
+        function showToast(msg) {
+            const box = document.getElementById('toast-box');
+            box.textContent = msg;
+            box.classList.remove('hidden');
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => box.classList.add('hidden'), 2600);
+        }
+
+        // ==========================================
+        // 10. SQUAD CONTROLS, POWERS & MULTI-STAGE MINI-GAMES
+        // ==========================================
+        function startGame() {
+            document.getElementById('welcome-modal').classList.add('hidden');
+            ensureAudio();
+            renderer.domElement.focus();
+            spawnCurrentPatient();
+        }
+
+        function toggleCameraZoom() {
+            cameraZoomOut = !cameraZoomOut;
+            document.getElementById('zoom-label').textContent = cameraZoomOut ? 'Close' : 'Wide';
+        }
+
+        function selectLeader(who) {
+            activeLeader = who;
+            ['dog', 'bear', 'cat'].forEach(id => {
+                const btn = document.getElementById('btn-' + id);
+                if (id === who) {
+                    btn.className = 'bubble-btn flex flex-col items-center px-2.5 sm:px-3 py-1.5 rounded-xl bg-amber-500/30 border-2 border-amber-400 text-white font-bold';
+                } else {
+                    btn.className = 'bubble-btn flex flex-col items-center px-2.5 sm:px-3 py-1.5 rounded-xl bg-slate-800 border-2 border-transparent text-slate-300 font-bold';
+                }
+            });
+
+            const pIcon = document.getElementById('power-icon');
+            const pLabel = document.getElementById('power-label');
+            if (who === 'dog') {
+                pIcon.textContent = '👃';
+                pLabel.textContent = 'Dog Sniff Trail';
+            } else if (who === 'bear') {
+                pIcon.textContent = '💪';
+                pLabel.textContent = 'Bear Ice Smash';
+            } else {
+                pIcon.textContent = '✨';
+                pLabel.textContent = 'Cat Speed Dash';
+            }
+        }
+
+        let catDashTimer = 0;
+        function triggerHeroPower() {
+            const leader = heroes[activeLeader];
+            if (activeLeader === 'dog') {
+                playSound('sniff');
+                let target = { x: 0, z: 0 };
+                if (missionPhase === 'find_patient' && patientMesh) {
+                    target = { x: patientMesh.position.x, z: patientMesh.position.z };
+                } else if (missionPhase === 'gather_and_craft') {
+                    const nextRaw = cureStates.find(c => !c.isGathered);
+                    const nextCraft = cureStates.find(c => c.isGathered && !c.isCrafted);
+                    if (nextRaw) target = nextRaw.rawPos;
+                    else if (nextCraft) target = { x: STATIONS[nextCraft.station].padX, z: STATIONS[nextCraft.station].padZ };
+                }
+                scentTimer = 4.0;
+                scentDots.forEach((dot, i) => {
+                    const t = (i + 1) / (scentDots.length + 1);
+                    dot.position.set(
+                        leader.position.x + (target.x - leader.position.x) * t,
+                        0.45 + Math.sin(t * Math.PI) * 0.4,
+                        leader.position.z + (target.z - leader.position.z) * t
+                    );
+                    dot.visible = true;
+                });
+                showToast('🐾 Woof! Glowing scent trail activated!');
+            } else if (activeLeader === 'bear') {
+                playSound('lift');
+                let smashed = false;
+                obstacles.forEach(obs => {
+                    if (!obs.cleared && Math.hypot(leader.position.x - obs.x, leader.position.z - obs.z) < 5.0) {
+                        obs.cleared = true;
+                        scene.remove(obs.mesh);
+                        smashed = true;
+                    }
+                });
+                showToast(smashed ? '💪 Roar! Dr. Bear smashed the ice boulder!' : '🐻 Walk close to an ice boulder to smash it!');
+            } else {
+                playSound('tiptoe');
+                catDashTimer = 3.5;
+                showToast('🐱 Meow! Nurse Cat super-speed dash!');
+            }
+        }
+
+        // --- Interactive 3-Stage Math Crafting Mini-Game (Ages 6-9) ---
+        function generateMathChoices(correctAns) {
+            const set = new Set([correctAns]);
+            while (set.size < 3) {
+                const offset = (Math.floor(Math.random() * 5) + 1) * (Math.random() < 0.5 ? 1 : -1);
+                const candidate = Math.max(1, correctAns + offset);
+                set.add(candidate);
+            }
+            return Array.from(set).sort(() => Math.random() - 0.5);
+        }
+
+        function openCraftModal(cureIdx) {
+            activeCraftModalCureIdx = cureIdx;
+            const c = cureStates[cureIdx];
+            const st = STATIONS[c.station];
+
+            craftStep = 1;
+
+            // Step 1: Counting (5 to 12 items)
+            const countTarget = Math.floor(Math.random() * 8) + 5;
+            craftMathAnswers.step1 = countTarget;
+
+            // Step 2: Addition (sums up to 20, great for ages 6-9)
+            const a = Math.floor(Math.random() * 9) + 3;
+            const b = Math.floor(Math.random() * 9) + 2;
+            craftMathAnswers.step2 = a + b;
+
+            // Step 3: Skip-counting / number sequence (by 2s, 5s, or 10s)
+            const stepOptions = [2, 5, 10];
+            const stepBy = stepOptions[Math.floor(Math.random() * stepOptions.length)];
+            const startNum = (Math.floor(Math.random() * 4) + 1) * stepBy;
+            const seqNums = [startNum, startNum + stepBy, startNum + stepBy * 2, startNum + stepBy * 3];
+            craftMathAnswers.step3 = seqNums[3];
+
+            document.getElementById('craft-station-badge').textContent = `${st.emoji} ${st.name}`;
+            document.getElementById('craft-title').textContent = `Making ${c.craftedEmoji} ${c.craftedName}!`;
+            document.getElementById('craft-pick-prompt').textContent = `Count the ${c.rawEmoji} to measure the recipe:`;
+            document.getElementById('craft-count-display').textContent = Array(countTarget).fill(c.rawEmoji).join(' ');
+
+            const choicesBox = document.getElementById('craft-choices');
+            choicesBox.innerHTML = generateMathChoices(countTarget).map(num => `
+                <button onclick="answerCraftStep1(${num})" class="bubble-btn bg-slate-800 hover:bg-slate-700 border-2 border-amber-400/80 rounded-2xl py-3.5 text-2xl sm:text-3xl font-bold text-white shadow-md">
+                    ${num}
+                </button>
+            `).join('');
+
+            // Prepare Step 2 UI
+            document.getElementById('craft-meter-label').textContent = st.meterLabel;
+            document.getElementById('craft-add-question').textContent = `${a} + ${b} = ?`;
+            document.getElementById('craft-add-choices').innerHTML = generateMathChoices(a + b).map(num => `
+                <button onclick="answerCraftStep2(${num})" class="bubble-btn bg-slate-800 hover:bg-slate-700 border-2 border-sky-400/80 rounded-2xl py-3.5 text-2xl sm:text-3xl font-bold text-white shadow-md">
+                    ${num}
+                </button>
+            `).join('');
+
+            // Prepare Step 3 UI
+            document.getElementById('craft-star-label').textContent = st.starLabel;
+            document.getElementById('craft-seq-question').textContent = `${seqNums[0]}, ${seqNums[1]}, ${seqNums[2]}, ?`;
+            document.getElementById('craft-seq-choices').innerHTML = generateMathChoices(seqNums[3]).map(num => `
+                <button onclick="answerCraftStep3(${num})" class="bubble-btn bg-slate-800 hover:bg-slate-700 border-2 border-emerald-400/80 rounded-2xl py-3.5 text-2xl sm:text-3xl font-bold text-white shadow-md">
+                    ${num}
+                </button>
+            `).join('');
+
+            document.getElementById('craft-stage-1').classList.remove('hidden');
+            document.getElementById('craft-stage-2').classList.add('hidden');
+            document.getElementById('craft-stage-3').classList.add('hidden');
+            updateCraftDots();
+
+            document.getElementById('craft-modal').classList.remove('hidden');
+            targetWaypoint = null;
+        }
+
+        function updateCraftDots() {
+            [1, 2, 3].forEach(n => {
+                const el = document.getElementById('craft-dot-' + n);
+                if (n <= craftStep) {
+                    el.className = 'px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-400 text-slate-950';
+                } else {
+                    el.className = 'px-2.5 py-0.5 rounded-full text-xs font-bold bg-slate-700 text-slate-300';
+                }
+            });
+        }
+
+        function answerCraftStep1(num) {
+            if (num === craftMathAnswers.step1) {
+                playSound('pickup');
+                craftStep = 2;
+                document.getElementById('craft-stage-1').classList.add('hidden');
+                document.getElementById('craft-stage-2').classList.remove('hidden');
+                updateCraftDots();
+            } else {
+                playSound('pop');
+                showToast('Count carefully and try again!');
+            }
+        }
+
+        function answerCraftStep2(num) {
+            if (num === craftMathAnswers.step2) {
+                playSound('pickup');
+                craftStep = 3;
+                document.getElementById('craft-stage-2').classList.add('hidden');
+                document.getElementById('craft-stage-3').classList.remove('hidden');
+                updateCraftDots();
+            } else {
+                playSound('pop');
+                showToast('Not quite—add the two numbers together!');
+            }
+        }
+
+        function answerCraftStep3(num) {
+            if (num === craftMathAnswers.step3) {
+                finishCraftStar();
+            } else {
+                playSound('pop');
+                showToast('Look at how much each number jumps by!');
+            }
+        }
+
+        function finishCraftStar() {
+            const c = cureStates[activeCraftModalCureIdx];
+            craftStep = 3;
+            updateCraftDots();
+            c.isCrafted = true;
+            document.getElementById('craft-modal').classList.add('hidden');
+            showToast(`🎉 Crafted ${c.craftedEmoji} ${c.craftedName}!`);
+            playSound('fanfare');
+            renderCureChecklist();
+
+            if (cureStates.every(item => item.isCrafted)) {
+                missionPhase = 'return_to_heal';
+                updateMissionUI(`All cures ready! Bring them inside the 🏥 Hospital to Nurse Reindeer!`, '🏥');
+            } else {
+                const nextRaw = cureStates.find(item => !item.isGathered);
+                const nextStation = cureStates.find(item => item.isGathered && !item.isCrafted);
+                if (nextRaw) {
+                    updateMissionUI(`Next: Gather ${nextRaw.rawEmoji} ${nextRaw.rawName} in the snowy woods!`, nextRaw.rawEmoji);
+                } else if (nextStation) {
+                    const st = STATIONS[nextStation.station];
+                    updateMissionUI(`Next: Go inside the ${st.emoji} ${st.name} to make ${nextStation.craftedName}!`, st.emoji);
+                }
+            }
+        }
+
+        // --- Nurse Reindeer's Interactive 3-Stage Healing Math Mini-Game ---
+        function openHealingModal() {
+            const pData = PATIENTS[currentPatientIndex % PATIENTS.length];
+            healStep = 1;
+
+            // Step 1: Addition up to 20
+            const h1 = Math.floor(Math.random() * 9) + 4;
+            const h2 = Math.floor(Math.random() * 8) + 3;
+            healMathAnswers.step1 = h1 + h2;
+
+            // Step 2: Subtraction within 20
+            const s1 = Math.floor(Math.random() * 8) + 10;
+            const s2 = Math.floor(Math.random() * 7) + 2;
+            healMathAnswers.step2 = s1 - s2;
+
+            document.getElementById('heal-title').textContent = `Healing ${pData.name}!`;
+            document.getElementById('heal-q1-text').textContent = `${h1} + ${h2} = ?`;
+            document.getElementById('heal-q1-choices').innerHTML = generateMathChoices(h1 + h2).map(num => `
+                <button onclick="answerHealStep1(${num})" class="bubble-btn bg-slate-800 hover:bg-slate-700 border-2 border-rose-400/80 rounded-2xl py-3.5 text-2xl sm:text-3xl font-bold text-white shadow-md">
+                    ${num}
+                </button>
+            `).join('');
+
+            document.getElementById('heal-cure-names').textContent =
+                `Using ${cureStates.map(c => c.craftedEmoji + ' ' + c.craftedName).join(' & ')}!`;
+            document.getElementById('heal-q2-text').textContent = `${s1} - ${s2} = ?`;
+            document.getElementById('heal-q2-choices').innerHTML = generateMathChoices(s1 - s2).map(num => `
+                <button onclick="answerHealStep2(${num})" class="bubble-btn bg-slate-800 hover:bg-slate-700 border-2 border-emerald-400/80 rounded-2xl py-3.5 text-2xl sm:text-3xl font-bold text-white shadow-md">
+                    ${num}
+                </button>
+            `).join('');
+
+            document.getElementById('heal-stage-1').classList.remove('hidden');
+            document.getElementById('heal-stage-2').classList.add('hidden');
+            document.getElementById('heal-stage-3').classList.add('hidden');
+            updateHealDots();
+
+            document.getElementById('healing-modal').classList.remove('hidden');
+            targetWaypoint = null;
+        }
+
+        function updateHealDots() {
+            [1, 2, 3].forEach(n => {
+                const el = document.getElementById('heal-dot-' + n);
+                if (n <= healStep) {
+                    el.className = 'px-2.5 py-0.5 rounded-full text-xs font-bold bg-rose-500 text-white';
+                } else {
+                    el.className = 'px-2.5 py-0.5 rounded-full text-xs font-bold bg-slate-700 text-slate-300';
+                }
+            });
+        }
+
+        function answerHealStep1(num) {
+            if (num === healMathAnswers.step1) {
+                playSound('pickup');
+                healStep = 2;
+                document.getElementById('heal-stage-1').classList.add('hidden');
+                document.getElementById('heal-stage-2').classList.remove('hidden');
+                updateHealDots();
+            } else {
+                playSound('pop');
+                showToast('Try counting up from the bigger number!');
+            }
+        }
+
+        function answerHealStep2(num) {
+            if (num === healMathAnswers.step2) {
+                playSound('pickup');
+                healStep = 3;
+                document.getElementById('heal-stage-2').classList.add('hidden');
+                document.getElementById('heal-stage-3').classList.remove('hidden');
+                updateHealDots();
+            } else {
+                playSound('pop');
+                showToast('Try counting backward to subtract!');
+            }
+        }
+
+        function completeHealing(stickerEmoji) {
+            document.getElementById('healing-modal').classList.add('hidden');
+            playSound('fanfare');
+
+            starsEarned++;
+            document.getElementById('star-count').textContent = starsEarned;
+
+            // Upgrade Hospital Level & Plaza
+            if (starsEarned >= 1) {
+                plazaTree.visible = true;
+                document.getElementById('hospital-level-text').textContent = `Lvl ${starsEarned + 1} Festive Clinic`;
+            }
+
+            // Move Healed Patient into the Big Recovery Playpen Next to the Hospital!
+            const pData = PATIENTS[currentPatientIndex % PATIENTS.length];
+            const healedCopy = createAnimalMesh(pData.type, pData.color, pData.bellyColor, 0.88, false);
+            const idx = healedPlaypenAnimals.length;
+            const ringRadius = Math.min(PLAYPEN_RADIUS - 1.1, 1.3 + idx * 0.55);
+            const angle = idx * 1.45;
+            healedCopy.position.set(
+                PLAYPEN_CENTER.x + Math.cos(angle) * ringRadius,
+                0,
+                PLAYPEN_CENTER.z + Math.sin(angle) * ringRadius
+            );
+            scene.add(healedCopy);
+            healedPlaypenAnimals.push({ mesh: healedCopy, phase: idx * 0.9 });
+
+            showToast(`${stickerEmoji} ${pData.name} is all better and dancing in the Playpen!`);
+
+            currentPatientIndex++;
+            setTimeout(() => {
+                spawnCurrentPatient();
+            }, 900);
+        }
+
+        // ==========================================
+        // 11. KEYBOARD, D-PAD & CLICK-TO-WALK INPUTS
+        // ==========================================
+        window.addEventListener('keydown', (e) => {
+            if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) {
+                e.preventDefault();
+            }
+            keysPressed[e.code] = true;
+            if (e.code === 'Space') triggerHeroPower();
+        });
+
+        window.addEventListener('keyup', (e) => {
+            keysPressed[e.code] = false;
+        });
+
+        function bindDpadButton(btnId, keyCode) {
+            const btn = document.getElementById(btnId);
+            const start = (e) => { e.preventDefault(); ensureAudio(); keysPressed[keyCode] = true; };
+            const end = (e) => { e.preventDefault(); keysPressed[keyCode] = false; };
+            btn.addEventListener('mousedown', start);
+            btn.addEventListener('mouseup', end);
+            btn.addEventListener('mouseleave', end);
+            btn.addEventListener('touchstart', start, { passive: false });
+            btn.addEventListener('touchend', end, { passive: false });
+        }
+        bindDpadButton('pad-up', 'ArrowUp');
+        bindDpadButton('pad-down', 'ArrowDown');
+        bindDpadButton('pad-left', 'ArrowLeft');
+        bindDpadButton('pad-right', 'ArrowRight');
+
+        const raycaster = new THREE.Raycaster();
+        const pointer = new THREE.Vector2();
+        const groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+
+        renderer.domElement.addEventListener('pointerdown', (e) => {
+            if (!document.getElementById('welcome-modal').classList.contains('hidden')) return;
+            if (!document.getElementById('craft-modal').classList.contains('hidden')) return;
+            if (!document.getElementById('healing-modal').classList.contains('hidden')) return;
+
+            ensureAudio();
+            const rect = renderer.domElement.getBoundingClientRect();
+            pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+            pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+            raycaster.setFromCamera(pointer, camera);
+
+            const hit = new THREE.Vector3();
+            if (raycaster.ray.intersectPlane(groundPlane, hit)) {
+                targetWaypoint = {
+                    x: Math.max(-WORLD_LIMIT, Math.min(WORLD_LIMIT, hit.x)),
+                    z: Math.max(-WORLD_LIMIT, Math.min(WORLD_LIMIT, hit.z))
+                };
+            }
+        });
+
+        // ==========================================
+        // 12. LIVE WOODLAND & VILLAGE MINIMAP RENDERER
+        // ==========================================
+        const minimapCanvas = document.getElementById('minimap-canvas');
+        const mCtx = minimapCanvas.getContext('2d');
+
+        function drawMinimap(timeSec) {
+            const w = minimapCanvas.width;
+            const h = minimapCanvas.height;
+            const cx = w / 2;
+            const cy = h / 2;
+            const scale = (w / 2 - 8) / WORLD_LIMIT;
+
+            mCtx.clearRect(0, 0, w, h);
+
+            // Snowy background
+            mCtx.fillStyle = '#0f172a';
+            mCtx.fillRect(0, 0, w, h);
+
+            // Roads
+            mCtx.strokeStyle = '#334155';
+            mCtx.lineWidth = 4;
+            mCtx.beginPath();
+            mCtx.moveTo(cx - 56 * scale, cy);
+            mCtx.lineTo(cx + 56 * scale, cy);
+            mCtx.moveTo(cx, cy - 56 * scale);
+            mCtx.lineTo(cx, cy + 56 * scale);
+            mCtx.stroke();
+
+            // Woodland Brook & Wooden Bridges
+            const riverX = cx + RIVER_X * scale;
+            mCtx.strokeStyle = '#38bdf8';
+            mCtx.lineWidth = 3.5;
+            mCtx.beginPath();
+            mCtx.moveTo(riverX, 6);
+            mCtx.lineTo(riverX, h - 6);
+            mCtx.stroke();
+
+            mCtx.fillStyle = '#b45309';
+            BRIDGES_Z.forEach(bz => {
+                mCtx.fillRect(riverX - 3.5, cy + bz * scale - 3, 7, 6);
+            });
+
+            // Frozen Pond
+            mCtx.fillStyle = 'rgba(56, 189, 248, 0.35)';
+            mCtx.beginPath();
+            mCtx.arc(cx + POND_CENTER.x * scale, cy + POND_CENTER.z * scale, POND_RADIUS * scale, 0, Math.PI * 2);
+            mCtx.fill();
+
+            // Central Hospital
+            mCtx.fillStyle = '#ef4444';
+            mCtx.fillRect(cx - 5, cy - 5, 10, 10);
+
+            // 4 Crafting Stations
+            const stationColors = { bakery: '#f59e0b', factory: '#38bdf8', post: '#f43f5e', cafe: '#d97706' };
+            Object.values(STATIONS).forEach(st => {
+                mCtx.fillStyle = stationColors[st.id];
+                mCtx.beginPath();
+                mCtx.arc(cx + st.x * scale, cy + st.z * scale, 4.5, 0, Math.PI * 2);
+                mCtx.fill();
+            });
+
+            const pulse = 3.5 + Math.sin(timeSec * 6) * 1.5;
+
+            // Active Objective Marker
+            if (missionPhase === 'find_patient' && patientMesh) {
+                mCtx.fillStyle = '#fb7185';
+                mCtx.beginPath();
+                mCtx.arc(cx + patientMesh.position.x * scale, cy + patientMesh.position.z * scale, pulse, 0, Math.PI * 2);
+                mCtx.fill();
+            } else if (missionPhase === 'bring_to_hospital' || missionPhase === 'return_to_heal') {
+                mCtx.strokeStyle = '#fb7185';
+                mCtx.lineWidth = 2.5;
+                mCtx.beginPath();
+                mCtx.arc(cx, cy, pulse + 4, 0, Math.PI * 2);
+                mCtx.stroke();
+            } else if (missionPhase === 'gather_and_craft') {
+                cureStates.forEach(c => {
+                    if (!c.isGathered) {
+                        mCtx.fillStyle = '#facc15';
+                        mCtx.beginPath();
+                        mCtx.arc(cx + c.rawPos.x * scale, cy + c.rawPos.z * scale, pulse, 0, Math.PI * 2);
+                        mCtx.fill();
+                    } else if (!c.isCrafted) {
+                        const st = STATIONS[c.station];
+                        mCtx.strokeStyle = '#34d399';
+                        mCtx.lineWidth = 2.5;
+                        mCtx.beginPath();
+                        mCtx.arc(cx + st.padX * scale, cy + st.padZ * scale, pulse + 3, 0, Math.PI * 2);
+                        mCtx.stroke();
+                    }
+                });
+            }
+
+            // Squad Dot
+            const leader = heroes[activeLeader];
+            mCtx.fillStyle = '#38bdf8';
+            mCtx.beginPath();
+            mCtx.arc(cx + leader.position.x * scale, cy + leader.position.z * scale, 4, 0, Math.PI * 2);
+            mCtx.fill();
+            mCtx.strokeStyle = '#ffffff';
+            mCtx.lineWidth = 1.5;
+            mCtx.stroke();
+        }
+
+        // ==========================================
+        // 13. MAIN ANIMATION LOOP (35 FPS Capped for MacBook Battery Efficiency)
+        // ==========================================
+        let lastFrameTime = 0;
+        let minimapFrameCounter = 0;
+        const TARGET_FRAME_MS = 1000 / 35;
+
+        function animate(nowMs) {
+            requestAnimationFrame(animate);
+            if (document.hidden) return;
+            if (nowMs - lastFrameTime < TARGET_FRAME_MS) return;
+            const dt = Math.min(0.05, (nowMs - lastFrameTime) / 1000 || 0.028);
+            lastFrameTime = nowMs;
+            const timeSec = nowMs * 0.001;
+
+            // Gentle Falling Snow
+            const posAttr = snowSystem.geometry.attributes.position;
+            for (let i = 0; i < SNOW_COUNT; i++) {
+                let y = posAttr.getY(i) - dt * 2.4;
+                if (y < 0) y = 26;
+                posAttr.setY(i, y);
+            }
+            posAttr.needsUpdate = true;
+
+            // Pulse Station Crafting Pads & Spin Factory Gears
+            Object.values(stationPads).forEach((pad, idx) => {
+                const s = 1 + Math.sin(timeSec * 4 + idx) * 0.08;
+                pad.scale.set(s, 1, s);
+            });
+            factoryGears.forEach((g, idx) => {
+                g.rotation.z = timeSec * (idx === 0 ? 1.5 : -1.5);
+            });
+
+            // Nurse Reindeer Gentle Sway
+            nurseReindeer.position.y = 0.25 + Math.abs(Math.sin(timeSec * 3.5)) * 0.12;
+
+            // Healed Animals Dancing in the Playpen
+            healedPlaypenAnimals.forEach(item => {
+                item.mesh.position.y = Math.abs(Math.sin(timeSec * 4 + item.phase)) * 0.24;
+                item.mesh.rotation.y += dt * 1.4;
+            });
+
+            // Scent Trail Countdown
+            if (scentTimer > 0) {
+                scentTimer -= dt;
+                if (scentTimer <= 0) scentDots.forEach(d => d.visible = false);
+            }
+
+            if (catDashTimer > 0) catDashTimer -= dt;
+
+            // Squad Movement (Only when modals are closed)
+            const modalOpen =
+                !document.getElementById('welcome-modal').classList.contains('hidden') ||
+                !document.getElementById('craft-modal').classList.contains('hidden') ||
+                !document.getElementById('healing-modal').classList.contains('hidden');
+
+            const leader = heroes[activeLeader];
+
+            if (!modalOpen) {
+                let moveX = 0;
+                let moveZ = 0;
+
+                if (keysPressed['ArrowUp'] || keysPressed['KeyW']) moveZ -= 1;
+                if (keysPressed['ArrowDown'] || keysPressed['KeyS']) moveZ += 1;
+                if (keysPressed['ArrowLeft'] || keysPressed['KeyA']) moveX -= 1;
+                if (keysPressed['ArrowRight'] || keysPressed['KeyD']) moveX += 1;
+
+                if (moveX !== 0 || moveZ !== 0) {
+                    targetWaypoint = null;
+                } else if (targetWaypoint) {
+                    const dx = targetWaypoint.x - leader.position.x;
+                    const dz = targetWaypoint.z - leader.position.z;
+                    if (Math.hypot(dx, dz) > 0.35) {
+                        moveX = dx;
+                        moveZ = dz;
+                    } else {
+                        targetWaypoint = null;
+                    }
+                }
+
+                if (moveX !== 0 || moveZ !== 0) {
+                    const len = Math.hypot(moveX, moveZ);
+                    moveX /= len;
+                    moveZ /= len;
+
+                    // Faster glide on the Frozen Pond or during Cat Dash!
+                    const onPond = Math.hypot(leader.position.x - POND_CENTER.x, leader.position.z - POND_CENTER.z) < POND_RADIUS;
+                    const speed = (onPond ? 14.5 : 10.5) * (catDashTimer > 0 ? 1.4 : 1.0);
+
+                    const nextX = Math.max(-WORLD_LIMIT, Math.min(WORLD_LIMIT, leader.position.x + moveX * speed * dt));
+                    const nextZ = Math.max(-WORLD_LIMIT, Math.min(WORLD_LIMIT, leader.position.z + moveZ * speed * dt));
+
+                    // Check un-cleared ice boulders & solid River water (must use a bridge!)
+                    let blocked = false;
+                    obstacles.forEach(obs => {
+                        if (!obs.cleared && Math.hypot(nextX - obs.x, nextZ - obs.z) < 2.2) {
+                            blocked = true;
+                        }
+                    });
+
+                    const nearRiverWater = Math.abs(nextX - RIVER_X) < 2.35;
+                    const onABridge = BRIDGES_Z.some(bz => Math.abs(nextZ - bz) < 2.6);
+                    if (nearRiverWater && !onABridge) {
+                        blocked = true;
+                    }
+
+                    if (!blocked) {
+                        leader.position.x = nextX;
+                        leader.position.z = nextZ;
+                        leader.rotation.y = Math.atan2(moveX, moveZ);
+                        leader.position.y = Math.abs(Math.sin(timeSec * 12)) * 0.22;
+                    }
+                } else {
+                    leader.position.y = 0;
+                }
+
+                // Squad Followers Follow Leader
+                const followerIds = ['dog', 'bear', 'cat'].filter(id => id !== activeLeader);
+                followerIds.forEach((fid, idx) => {
+                    const f = heroes[fid];
+                    const offsetAngle = leader.rotation.y + (idx === 0 ? 2.4 : -2.4);
+                    const goalX = leader.position.x + Math.sin(offsetAngle) * 1.65;
+                    const goalZ = leader.position.z + Math.cos(offsetAngle) * 1.65;
+                    const fdx = goalX - f.position.x;
+                    const fdz = goalZ - f.position.z;
+                    const fdist = Math.hypot(fdx, fdz);
+                    if (fdist > 0.25) {
+                        f.position.x += fdx * 5.5 * dt;
+                        f.position.z += fdz * 5.5 * dt;
+                        f.rotation.y = Math.atan2(fdx, fdz);
+                        f.position.y = Math.abs(Math.sin(timeSec * 12 + idx)) * 0.18;
+                    } else {
+                        f.position.y = 0;
+                    }
+                });
+
+                // Update Lantern Position
+                lanternMesh.position.set(leader.position.x + 0.55, leader.position.y + 1.35, leader.position.z + 0.45);
+                squadLanternLight.position.set(leader.position.x, 3.2, leader.position.z);
+
+                // Dollhouse Roof Transparency When Inside Hospital or Crafting Stations
+                const insideHospital = Math.abs(leader.position.x) < 5.4 && Math.abs(leader.position.z) < 4.5;
+                const targetOpacity = insideHospital ? 0.14 : 1.0;
+                roofMat.opacity += (targetOpacity - roofMat.opacity) * 0.15;
+                frontWallMat.opacity += (targetOpacity - frontWallMat.opacity) * 0.15;
+
+                Object.values(STATIONS).forEach(st => {
+                    const insideSt = Math.abs(leader.position.x - st.x) < 4.8 && Math.abs(leader.position.z - st.z) < 4.1;
+                    const tOp = insideSt ? 0.14 : 1.0;
+                    if (stationRoofs[st.id]) stationRoofs[st.id].opacity += (tOp - stationRoofs[st.id].opacity) * 0.15;
+                    if (stationFronts[st.id]) stationFronts[st.id].opacity += (tOp - stationFronts[st.id].opacity) * 0.15;
+                });
+
+                // Mission Phase Logic
+                const pData = PATIENTS[currentPatientIndex % PATIENTS.length];
+
+                if (missionPhase === 'find_patient' && patientMesh) {
+                    patientMesh.position.y = Math.abs(Math.sin(timeSec * 5)) * 0.16;
+                    if (Math.hypot(leader.position.x - patientMesh.position.x, leader.position.z - patientMesh.position.z) < 2.6) {
+                        missionPhase = 'bring_to_hospital';
+                        playSound('pickup');
+                        showToast(`💖 Found ${pData.name}! Walk inside the 🏥 Hospital to Nurse Reindeer!`);
+                        updateMissionUI(`Escort ${pData.name} inside the 🏥 Hospital to Nurse Reindeer!`, '🏥');
+                    }
+                } else if (missionPhase === 'bring_to_hospital' && patientMesh) {
+                    // Patient follows squad to hospital
+                    const pdx = leader.position.x - patientMesh.position.x;
+                    const pdz = leader.position.z - patientMesh.position.z;
+                    const pdist = Math.hypot(pdx, pdz);
+                    if (pdist > 2.0) {
+                        patientMesh.position.x += (pdx / pdist) * 9.5 * dt;
+                        patientMesh.position.z += (pdz / pdist) * 9.5 * dt;
+                        patientMesh.rotation.y = Math.atan2(pdx, pdz);
+                    }
+
+                    // Arrived at Nurse Reindeer's Healing Bed
+                    if (Math.hypot(leader.position.x - HEALING_BED_POS.x, leader.position.z - HEALING_BED_POS.z) < 3.0) {
+                        patientMesh.position.set(HEALING_BED_POS.x, 0.55, HEALING_BED_POS.z);
+                        missionPhase = 'gather_and_craft';
+                        playSound('fanfare');
+                        spawnRawIngredients();
+                        renderCureChecklist();
+                        const firstCure = cureStates[0];
+                        showToast(`🦌 Nurse Reindeer tucked ${pData.name} in! Gather cures first!`);
+                        updateMissionUI(`Gather ${firstCure.rawEmoji} ${firstCure.rawName} in the snowy woods!`, firstCure.rawEmoji);
+                    }
+                } else if (missionPhase === 'gather_and_craft') {
+                    // Spin Raw Ingredient Orbs & Check Pickup
+                    for (let i = rawIngredientMeshes.length - 1; i >= 0; i--) {
+                        const item = rawIngredientMeshes[i];
+                        item.mesh.rotation.y += dt * 2.5;
+                        if (Math.hypot(leader.position.x - item.x, leader.position.z - item.z) < 2.3) {
+                            const c = cureStates[item.cureIdx];
+                            c.isGathered = true;
+                            scene.remove(item.mesh);
+                            rawIngredientMeshes.splice(i, 1);
+                            playSound('pickup');
+                            renderCureChecklist();
+
+                            const st = STATIONS[c.station];
+                            showToast(`✨ Found ${c.rawEmoji} ${c.rawName}! Go inside ${st.emoji} ${st.name}!`);
+                            updateMissionUI(`Go inside ${st.emoji} ${st.name} to craft ${c.craftedName}!`, st.emoji);
+                        }
+                    }
+
+                    // Check Crafting Station Pads
+                    cureStates.forEach((c, idx) => {
+                        if (c.isGathered && !c.isCrafted) {
+                            const st = STATIONS[c.station];
+                            if (Math.hypot(leader.position.x - st.padX, leader.position.z - st.padZ) < 2.4) {
+                                openCraftModal(idx);
+                            }
+                        }
+                    });
+                } else if (missionPhase === 'return_to_heal') {
+                    if (Math.hypot(leader.position.x - HEALING_BED_POS.x, leader.position.z - HEALING_BED_POS.z) < 3.0) {
+                        openHealingModal();
+                    }
+                }
+            }
+
+            // Smooth Camera Follow
+            const camHeight = cameraZoomOut ? 34 : 21;
+            const camDist = cameraZoomOut ? 36 : 24;
+            camera.position.x += (leader.position.x - camera.position.x) * 0.08;
+            camera.position.y += (camHeight - camera.position.y) * 0.08;
+            camera.position.z += (leader.position.z + camDist - camera.position.z) * 0.08;
+            camera.lookAt(leader.position.x, 0.5, leader.position.z - 1.5);
+
+            // Throttle 2D Minimap Redraws
+            minimapFrameCounter++;
+            if (minimapFrameCounter % 3 === 0) {
+                drawMinimap(timeSec);
+            }
+
+            renderer.render(scene, camera);
+        }
+
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        window.onload = () => {
+            requestAnimationFrame(animate);
+        };
+    </script>
+</body>
+</html>
