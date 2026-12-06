@@ -145,6 +145,11 @@
                         <div id="hospital-level-text" class="text-[11px] sm:text-sm font-bold text-white leading-tight">Lvl 1 • 1F</div>
                     </div>
                 </div>
+
+                <button onclick="openSettingsModal()" aria-label="Settings and Save Menu" class="bubble-btn bg-slate-900/90 hover:bg-slate-800 backdrop-blur-md border-2 border-slate-500 rounded-xl sm:rounded-2xl px-2.5 py-1.5 sm:px-3 sm:py-2 shadow-lg flex items-center gap-1 text-white font-bold text-xs sm:text-sm">
+                    <span class="text-base sm:text-lg leading-none">⚙️</span>
+                    <span class="hidden sm:inline">Menu</span>
+                </button>
             </div>
 
             <!-- Current Mission Banner & Multi-Step Cure Checklist -->
@@ -308,6 +313,66 @@
         </div>
     </div>
 
+    <!-- Settings & Save Menu Modal -->
+    <div id="settings-modal" class="hidden absolute inset-0 bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-3 sm:p-4 z-40">
+        <div class="modal-scroll bg-slate-900 border-4 border-sky-400 rounded-3xl max-w-md w-full max-h-[calc(100%-1rem)] overflow-y-auto p-4 sm:p-6 shadow-2xl text-center">
+            <div class="text-3xl mb-1">⚙️🏥</div>
+            <h2 class="text-xl sm:text-2xl font-bold text-white mb-0.5">Game Menu &amp; Settings</h2>
+            <p class="text-xs text-slate-300 mb-3">Your progress auto-saves automatically to this browser.</p>
+
+            <!-- Change Player Age -->
+            <div class="bg-slate-800/90 rounded-2xl p-3 mb-3 border border-amber-400/50 text-left">
+                <div class="text-xs sm:text-sm font-bold text-amber-300 mb-2 text-center">🎂 Player Age (Base Puzzle Tier)</div>
+                <div class="grid grid-cols-6 gap-1.5 mb-1.5">
+                    <button id="set-age-btn-5" onclick="selectPlayerAge(5)" class="bubble-btn py-2 rounded-xl text-sm font-bold bg-slate-700 border-2 border-transparent text-slate-200">5</button>
+                    <button id="set-age-btn-6" onclick="selectPlayerAge(6)" class="bubble-btn py-2 rounded-xl text-sm font-bold bg-slate-700 border-2 border-transparent text-slate-200">6</button>
+                    <button id="set-age-btn-7" onclick="selectPlayerAge(7)" class="bubble-btn py-2 rounded-xl text-sm font-bold bg-amber-500/30 border-2 border-amber-400 text-white">7</button>
+                    <button id="set-age-btn-8" onclick="selectPlayerAge(8)" class="bubble-btn py-2 rounded-xl text-sm font-bold bg-slate-700 border-2 border-transparent text-slate-200">8</button>
+                    <button id="set-age-btn-9" onclick="selectPlayerAge(9)" class="bubble-btn py-2 rounded-xl text-sm font-bold bg-slate-700 border-2 border-transparent text-slate-200">9</button>
+                    <button id="set-age-btn-10" onclick="selectPlayerAge(10)" class="bubble-btn py-2 rounded-xl text-sm font-bold bg-slate-700 border-2 border-transparent text-slate-200">10</button>
+                </div>
+                <div id="set-age-desc" class="text-[11px] font-bold text-sky-200 text-center">Age 7: Sums to 20, doubles/halves, skip-counting &amp; logic!</div>
+            </div>
+
+            <!-- Adjust Difficulty Relative to Age + Hospital Level -->
+            <div class="bg-slate-800/90 rounded-2xl p-3 mb-3 border border-emerald-400/50">
+                <div class="text-xs sm:text-sm font-bold text-emerald-300 mb-2">🎚️ Puzzle Difficulty Offset</div>
+                <div class="flex items-center justify-between gap-2 mb-1.5">
+                    <button onclick="adjustDifficulty(-1)" class="bubble-btn bg-slate-700 hover:bg-slate-600 border-2 border-slate-500 text-white font-bold px-3.5 py-2 rounded-xl text-sm">➖ Easier</button>
+                    <div id="set-diff-label" class="flex-1 text-sm sm:text-base font-bold text-white bg-slate-900/90 py-2 px-2 rounded-xl border border-slate-700">Normal</div>
+                    <button onclick="adjustDifficulty(1)" class="bubble-btn bg-slate-700 hover:bg-slate-600 border-2 border-slate-500 text-white font-bold px-3.5 py-2 rounded-xl text-sm">➕ Harder</button>
+                </div>
+                <div id="set-diff-summary" class="text-[11px] font-bold text-slate-300">
+                    Difficulty blends your Age + Hospital Level + this setting.
+                </div>
+            </div>
+
+            <!-- Save & Reset Controls -->
+            <div class="bg-slate-800/90 rounded-2xl p-3 mb-4 border border-slate-700 space-y-2">
+                <div id="save-status-text" class="text-[11px] font-bold text-emerald-300">💾 Auto-save active</div>
+                <div class="grid grid-cols-2 gap-2">
+                    <button onclick="manualSaveNow()" class="bubble-btn bg-sky-600 hover:bg-sky-500 border-2 border-sky-300 text-white font-bold py-2 rounded-xl text-xs sm:text-sm">
+                        💾 Save Now
+                    </button>
+                    <button onclick="showResetConfirm('settings')" class="bubble-btn bg-rose-900/80 hover:bg-rose-800 border-2 border-rose-500/80 text-rose-100 font-bold py-2 rounded-xl text-xs sm:text-sm">
+                        🗑️ Reset Save
+                    </button>
+                </div>
+                <div id="settings-reset-confirm" class="hidden bg-rose-950/90 border-2 border-rose-500 rounded-xl p-2.5 space-y-2">
+                    <div class="text-xs font-bold text-rose-200">Erase all stars, hospital floors &amp; playpen friends?</div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <button onclick="confirmResetSave()" class="bubble-btn bg-rose-600 hover:bg-rose-500 text-white font-bold py-1.5 rounded-lg text-xs">Yes, Delete Save</button>
+                        <button onclick="hideResetConfirm('settings')" class="bubble-btn bg-slate-700 hover:bg-slate-600 text-slate-200 font-bold py-1.5 rounded-lg text-xs">Cancel</button>
+                    </div>
+                </div>
+            </div>
+
+            <button onclick="closeSettingsModal()" class="bubble-btn w-full bg-gradient-to-r from-emerald-600 to-sky-500 text-white font-bold text-base py-3 rounded-2xl border-2 border-emerald-200 shadow-lg">
+                ▶️ Resume Rescue
+            </button>
+        </div>
+    </div>
+
     <!-- Welcome Overlay -->
     <div id="welcome-modal" class="absolute inset-0 bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-3 sm:p-4 z-40">
         <div class="modal-scroll bg-slate-900 border-4 border-red-500 rounded-3xl max-w-lg w-full max-h-[calc(100%-1rem)] overflow-y-auto p-4 sm:p-7 shadow-2xl text-center">
@@ -319,8 +384,13 @@
                 Rescue chilly animals, harvest growing <strong class="text-emerald-300">Christmas Crops</strong>, craft cures at the village shops, and grow your <strong class="text-rose-400">Hospital</strong> taller every 5 levels!
             </p>
 
+            <!-- Saved Progress Banner (Shown automatically when a save exists!) -->
+            <div id="welcome-save-banner" class="hidden bg-emerald-950/80 border-2 border-emerald-400 rounded-2xl p-2.5 mb-3 text-xs font-bold text-emerald-200">
+                💾 Saved game ready to continue!
+            </div>
+
             <!-- Age Selector (Ages 5-10) -->
-            <div class="bg-slate-800/95 rounded-2xl p-3 mb-3 border-2 border-amber-400/70">
+            <div class="bg-slate-800/95 rounded-2xl p-3 mb-2.5 border-2 border-amber-400/70">
                 <div class="text-xs sm:text-sm font-bold text-amber-300 mb-2">🎂 Choose Player Age (Sets Puzzle Difficulty):</div>
                 <div class="grid grid-cols-6 gap-1.5 sm:gap-2 mb-1.5">
                     <button id="age-btn-5" onclick="selectPlayerAge(5)" class="bubble-btn py-2 rounded-xl text-sm sm:text-base font-bold bg-slate-700 border-2 border-transparent text-slate-200">5</button>
@@ -333,14 +403,38 @@
                 <div id="age-desc" class="text-[11px] sm:text-xs font-bold text-sky-200">Age 7: Sums to 20, doubles/halves, skip-counting &amp; logic!</div>
             </div>
 
+            <!-- Difficulty Adjuster on Welcome Screen -->
+            <div class="bg-slate-800/95 rounded-2xl p-2.5 mb-3 border border-slate-700 flex items-center justify-between gap-2">
+                <span class="text-xs font-bold text-slate-300 pl-1">🎚️ Difficulty:</span>
+                <div class="flex items-center gap-1.5">
+                    <button onclick="adjustDifficulty(-1)" class="bubble-btn bg-slate-700 hover:bg-slate-600 text-white font-bold px-2.5 py-1 rounded-lg text-xs">➖</button>
+                    <span id="welcome-diff-label" class="text-xs font-bold text-emerald-300 min-w-[82px]">Normal</span>
+                    <button onclick="adjustDifficulty(1)" class="bubble-btn bg-slate-700 hover:bg-slate-600 text-white font-bold px-2.5 py-1 rounded-lg text-xs">➕</button>
+                </div>
+            </div>
+
             <div class="bg-slate-800/90 rounded-2xl p-2.5 sm:p-3 text-left text-[11px] sm:text-xs text-slate-200 space-y-1 mb-3.5 border border-slate-700">
                 <div>🌱 <strong>Crop Fields:</strong> Harvest crops for Nurse Reindeer — play mini-games to speed up growing timers!</div>
                 <div>🏥 <strong>Growing Hospital:</strong> Every 5 levels, your hospital expands and adds a new story on top!</div>
-                <div>🌉 <strong>Explore:</strong> Cross the wooden bridges and walk right inside every village building!</div>
+                <div>💾 <strong>Auto-Save:</strong> Progress saves automatically — open <strong>⚙️ Menu</strong> anytime to change age, difficulty, or reset!</div>
             </div>
-            <button onclick="startGame()" class="bubble-btn w-full bg-gradient-to-r from-red-600 via-rose-500 to-amber-500 text-white font-bold text-base sm:text-xl py-3 sm:py-3.5 rounded-2xl shadow-xl border-4 border-amber-200">
+
+            <button id="welcome-play-btn" onclick="startGame()" class="bubble-btn w-full bg-gradient-to-r from-red-600 via-rose-500 to-amber-500 text-white font-bold text-base sm:text-xl py-3 sm:py-3.5 rounded-2xl shadow-xl border-4 border-amber-200">
                 🎄 Play Christmas Rescue!
             </button>
+
+            <div id="welcome-reset-wrap" class="hidden mt-2.5">
+                <button onclick="showResetConfirm('welcome')" class="bubble-btn text-xs font-bold text-rose-300 hover:text-rose-200 underline">
+                    🗑️ Start Fresh (Reset Saved Game)
+                </button>
+                <div id="welcome-reset-confirm" class="hidden mt-2 bg-rose-950/90 border-2 border-rose-500 rounded-xl p-2.5 space-y-2">
+                    <div class="text-xs font-bold text-rose-200">Delete saved progress and start from Level 1?</div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <button onclick="confirmResetSave()" class="bubble-btn bg-rose-600 hover:bg-rose-500 text-white font-bold py-1.5 rounded-lg text-xs">Yes, Start Fresh</button>
+                        <button onclick="hideResetConfirm('welcome')" class="bubble-btn bg-slate-700 hover:bg-slate-600 text-slate-200 font-bold py-1.5 rounded-lg text-xs">Cancel</button>
+                    </div>
+                </div>
+            </div>
         </div>
     </div>
 
@@ -746,13 +840,19 @@
             }
         ];
 
-        // State Variables
+        // State Variables & Auto-Save Configuration
+        const SAVE_KEY = 'paws_claws_christmas_hospital_v1';
+        let hasGameStarted = false;
         let playerAge = 7; // Default age (5 to 10)
+        let difficultyAdjust = 0; // -2 (Very Gentle) to +2 (Extra Challenge)
         let starsEarned = 0;
         let currentPatientIndex = 0;
+        let healedPatientIndices = [];
         let missionPhase = 'find_patient'; // 'find_patient' | 'bring_to_hospital' | 'gather_and_craft' | 'return_to_heal'
         let activeLeader = 'dog';
         let cameraZoomOut = false;
+        let lastAutoSaveMs = 0;
+        let lastSavedAtTimestamp = 0;
 
         const MAX_CHALLENGE_MISTAKES = 3;
         let cureStates = [];
@@ -794,28 +894,85 @@
             return `${mins}:${secs < 10 ? '0' : ''}${secs}`;
         }
 
-        function selectPlayerAge(age) {
-            playerAge = Math.max(5, Math.min(10, age));
-            for (let a = 5; a <= 10; a++) {
-                const btn = document.getElementById('age-btn-' + a);
-                if (!btn) continue;
-                if (a === playerAge) {
-                    btn.className = 'bubble-btn py-2 rounded-xl text-sm sm:text-base font-bold bg-amber-500/30 border-2 border-amber-400 text-white';
-                } else {
-                    btn.className = 'bubble-btn py-2 rounded-xl text-sm sm:text-base font-bold bg-slate-700 border-2 border-transparent text-slate-200';
-                }
+        const DIFFICULTY_LABELS = {
+            '-2': 'Very Gentle (-2)',
+            '-1': 'Easier (-1)',
+            '0': 'Normal',
+            '1': 'Harder (+1)',
+            '2': 'Extra (+2)'
+        };
+
+        function updateDifficultyUI() {
+            const label = DIFFICULTY_LABELS[String(difficultyAdjust)] || 'Normal';
+            const wEl = document.getElementById('welcome-diff-label');
+            const sEl = document.getElementById('set-diff-label');
+            if (wEl) wEl.textContent = label;
+            if (sEl) sEl.textContent = label;
+
+            const sumEl = document.getElementById('set-diff-summary');
+            if (sumEl) {
+                const eff = getEffectiveDifficultyParams();
+                sumEl.textContent = `Age ${playerAge} + Hospital Lvl ${getHospitalLevel()} + ${label} → Tier: Age ${eff.age}, Level ${eff.effectiveLvl}`;
             }
-            const desc = document.getElementById('age-desc');
-            if (desc) desc.textContent = AGE_DESCRIPTIONS[playerAge] || '';
-            playTone(440 + (playerAge - 5) * 60, 0.1);
         }
 
-        // Evidence-based K-5 difficulty profile (strictly capped per age so it never becomes too hard!)
+        function adjustDifficulty(delta, silent = false) {
+            difficultyAdjust = Math.max(-2, Math.min(2, difficultyAdjust + delta));
+            updateDifficultyUI();
+            if (!silent) {
+                playTone(520 + difficultyAdjust * 55, 0.1);
+                if (hasGameStarted) saveGameState();
+            }
+        }
+
+        function selectPlayerAge(age, silent = false) {
+            playerAge = Math.max(5, Math.min(10, age));
+            for (let a = 5; a <= 10; a++) {
+                ['age-btn-', 'set-age-btn-'].forEach(prefix => {
+                    const btn = document.getElementById(prefix + a);
+                    if (!btn) return;
+                    if (a === playerAge) {
+                        btn.className = 'bubble-btn py-2 rounded-xl text-sm sm:text-base font-bold bg-amber-500/30 border-2 border-amber-400 text-white';
+                    } else {
+                        btn.className = 'bubble-btn py-2 rounded-xl text-sm sm:text-base font-bold bg-slate-700 border-2 border-transparent text-slate-200';
+                    }
+                });
+            }
+            const descText = AGE_DESCRIPTIONS[playerAge] || '';
+            const desc = document.getElementById('age-desc');
+            const setDesc = document.getElementById('set-age-desc');
+            if (desc) desc.textContent = descText;
+            if (setDesc) setDesc.textContent = descText;
+            updateDifficultyUI();
+            if (!silent) {
+                playTone(440 + (playerAge - 5) * 60, 0.1);
+                if (hasGameStarted) saveGameState();
+            }
+        }
+
+        function getEffectiveDifficultyParams() {
+            const rawLvl = getHospitalLevel();
+            let age = playerAge;
+            let effectiveLvl = rawLvl;
+
+            if (difficultyAdjust === -2) {
+                age = Math.max(5, playerAge - 1);
+                effectiveLvl = Math.max(1, rawLvl - 4);
+            } else if (difficultyAdjust === -1) {
+                effectiveLvl = Math.max(1, rawLvl - 3);
+            } else if (difficultyAdjust === 1) {
+                effectiveLvl = rawLvl + 3;
+            } else if (difficultyAdjust === 2) {
+                age = Math.min(10, playerAge + 1);
+                effectiveLvl = rawLvl + 4;
+            }
+            const prog = Math.max(0, Math.min(1, (effectiveLvl - 1) / 8));
+            return { age, lvl: rawLvl, effectiveLvl, prog };
+        }
+
+        // Evidence-based K-5 difficulty profile (combines Age + Hospital Level + Difficulty Offset!)
         function getDifficultyProfile() {
-            const age = playerAge;
-            const lvl = getHospitalLevel();
-            // Gentle progression 0.0 -> 1.0 over hospital levels 1..9 (capped so puzzles stay age-appropriate!)
-            const prog = Math.min(1, (lvl - 1) / 8);
+            const { age, lvl, effectiveLvl, prog } = getEffectiveDifficultyParams();
 
             if (age === 5) {
                 return {
@@ -2089,22 +2246,336 @@
         }
 
         // ==========================================
-        // 10. SQUAD CONTROLS, POWERS & MULTI-STAGE MINI-GAMES
+        // 10. AUTO-SAVE (LOCALSTORAGE), SETTINGS MENU & SQUAD CONTROLS
         // ==========================================
+        function readSavedGame() {
+            try {
+                const raw = localStorage.getItem(SAVE_KEY);
+                if (!raw) return null;
+                const parsed = JSON.parse(raw);
+                if (!parsed || typeof parsed !== 'object') return null;
+                return parsed;
+            } catch (e) {
+                return null;
+            }
+        }
+
+        function saveGameState() {
+            if (!hasGameStarted) return false;
+            try {
+                const leader = heroes[activeLeader];
+                const cropFields = {};
+                Object.entries(cropFieldRuntime).forEach(([id, rt]) => {
+                    cropFields[id] = {
+                        remainingSec: Number(rt.remainingSec.toFixed(1)),
+                        totalSec: rt.totalSec
+                    };
+                });
+                const payload = {
+                    version: 1,
+                    savedAt: Date.now(),
+                    playerAge,
+                    difficultyAdjust,
+                    starsEarned,
+                    currentPatientIndex,
+                    missionPhase: missionPhase === 'healing_done' ? 'find_patient' : missionPhase,
+                    activeLeader,
+                    cameraZoomOut,
+                    healedPatientIndices: healedPatientIndices.slice(),
+                    obstacleCleared: obstacles.length > 0 ? obstacles.every(o => o.cleared) : false,
+                    cureStates: cureStates.map(c => ({ isGathered: !!c.isGathered, isCrafted: !!c.isCrafted })),
+                    leaderPos: {
+                        x: Number(leader.position.x.toFixed(2)),
+                        z: Number(leader.position.z.toFixed(2))
+                    },
+                    cropFields
+                };
+                localStorage.setItem(SAVE_KEY, JSON.stringify(payload));
+                lastSavedAtTimestamp = payload.savedAt;
+                updateSaveStatusLabel();
+                return true;
+            } catch (e) {
+                return false;
+            }
+        }
+
+        function updateSaveStatusLabel() {
+            const el = document.getElementById('save-status-text');
+            if (!el) return;
+            if (lastSavedAtTimestamp > 0) {
+                const t = new Date(lastSavedAtTimestamp);
+                const hh = String(t.getHours()).padStart(2, '0');
+                const mm = String(t.getMinutes()).padStart(2, '0');
+                const ss = String(t.getSeconds()).padStart(2, '0');
+                el.textContent = `✅ Auto-saved at ${hh}:${mm}:${ss}`;
+            } else {
+                el.textContent = '💾 Auto-save active';
+            }
+        }
+
+        function rebuildPlaypenFromHistory() {
+            while (healedPlaypenAnimals.length > 0) {
+                const item = healedPlaypenAnimals.pop();
+                scene.remove(item.mesh);
+            }
+            healedPatientIndices.forEach((pIdx, idx) => {
+                const pData = PATIENTS[pIdx % PATIENTS.length];
+                const healedCopy = createAnimalMesh(pData.type, pData.color, pData.bellyColor, 0.88, false);
+                const ringRadius = Math.min(PLAYPEN_RADIUS - 1.0, 1.0 + Math.sqrt((idx % 18) + 1) * 0.95);
+                const angle = idx * 2.39996;
+                healedCopy.position.set(
+                    PLAYPEN_CENTER.x + Math.cos(angle) * ringRadius,
+                    0,
+                    PLAYPEN_CENTER.z + Math.sin(angle) * ringRadius
+                );
+                scene.add(healedCopy);
+                healedPlaypenAnimals.push({ mesh: healedCopy, phase: idx * 0.9 });
+            });
+        }
+
+        function restoreFromSave(data) {
+            if (typeof data.playerAge === 'number') selectPlayerAge(data.playerAge, true);
+            if (typeof data.difficultyAdjust === 'number') {
+                difficultyAdjust = Math.max(-2, Math.min(2, Math.round(data.difficultyAdjust)));
+                updateDifficultyUI();
+            }
+
+            starsEarned = Math.max(0, Number(data.starsEarned) || 0);
+            document.getElementById('star-count').textContent = starsEarned;
+
+            currentPatientIndex = Math.max(0, Number(data.currentPatientIndex) || 0);
+            cameraZoomOut = !!data.cameraZoomOut;
+            document.getElementById('zoom-label').textContent = cameraZoomOut ? 'Close' : 'Wide';
+
+            const savedLeader = ['dog', 'bear', 'cat'].includes(data.activeLeader) ? data.activeLeader : 'dog';
+            selectLeader(savedLeader, true);
+
+            // Rebuild Hospital multi-story visuals & Plaza tree
+            plazaTree.visible = getHospitalLevel() >= 2;
+            updateHospitalVisuals(false);
+
+            // Restore healed Playpen friends
+            if (Array.isArray(data.healedPatientIndices)) {
+                healedPatientIndices = data.healedPatientIndices.map(n => Math.max(0, Number(n) || 0));
+            } else {
+                healedPatientIndices = Array.from({ length: starsEarned }, (_, i) => i);
+            }
+            rebuildPlaypenFromHistory();
+
+            // Restore Crop Field timers (accounting for real-world time elapsed while away!)
+            const elapsedAwaySec = data.savedAt ? Math.max(0, (Date.now() - data.savedAt) / 1000) : 0;
+            if (data.cropFields && typeof data.cropFields === 'object') {
+                Object.entries(cropFieldRuntime).forEach(([id, rt]) => {
+                    const savedF = data.cropFields[id];
+                    if (savedF && typeof savedF.remainingSec === 'number') {
+                        rt.totalSec = Math.max(60, Number(savedF.totalSec) || getCropRefillDurationSec());
+                        rt.remainingSec = Math.max(0, savedF.remainingSec - elapsedAwaySec);
+                        rt.lastDrawnKey = '';
+                        drawCropFieldSign(rt);
+                    }
+                });
+            }
+
+            // Restore Squad position cleanly (clamped & away from river water)
+            let sx = 0, sz = 8;
+            if (data.leaderPos && typeof data.leaderPos.x === 'number' && typeof data.leaderPos.z === 'number') {
+                sx = Math.max(-WORLD_LIMIT + 2, Math.min(WORLD_LIMIT - 2, data.leaderPos.x));
+                sz = Math.max(-WORLD_LIMIT + 2, Math.min(WORLD_LIMIT - 2, data.leaderPos.z));
+                const nearWater = Math.abs(sx - RIVER_X) < 2.6;
+                const onBridge = BRIDGES_Z.some(bz => Math.abs(sz - bz) < 2.6);
+                if (nearWater && !onBridge) sx = RIVER_X - 4;
+            }
+            heroes[activeLeader].position.set(sx, 0, sz);
+            ['dog', 'bear', 'cat'].filter(id => id !== activeLeader).forEach((fid, idx) => {
+                heroes[fid].position.set(sx + (idx === 0 ? -1.4 : 1.4), 0, sz + 1.2);
+            });
+            camera.position.set(sx, cameraZoomOut ? 34 : 21, sz + (cameraZoomOut ? 36 : 24));
+
+            // Spawn current patient & restore exact mission phase + cure progress
+            spawnCurrentPatient();
+            const pData = PATIENTS[currentPatientIndex % PATIENTS.length];
+            if (data.obstacleCleared) {
+                obstacles.forEach(obs => {
+                    obs.cleared = true;
+                    scene.remove(obs.mesh);
+                });
+            }
+
+            if (Array.isArray(data.cureStates)) {
+                cureStates.forEach((c, idx) => {
+                    if (data.cureStates[idx]) {
+                        c.isGathered = !!data.cureStates[idx].isGathered;
+                        c.isCrafted = !!data.cureStates[idx].isCrafted;
+                    }
+                });
+            }
+
+            const validPhases = ['find_patient', 'bring_to_hospital', 'gather_and_craft', 'return_to_heal'];
+            const savedPhase = validPhases.includes(data.missionPhase) ? data.missionPhase : 'find_patient';
+            missionPhase = savedPhase;
+
+            if (missionPhase === 'bring_to_hospital' && patientMesh) {
+                patientMesh.position.set(sx, 0, sz + 1.8);
+                updateMissionUI(`Escort ${pData.name} inside the 🏥 Hospital to Nurse Reindeer!`, '🏥');
+            } else if (missionPhase === 'gather_and_craft' && patientMesh) {
+                patientMesh.position.set(HEALING_BED_POS.x, 0.55, HEALING_BED_POS.z);
+                renderCureChecklist();
+                const nextRaw = cureStates.find(c => !c.isGathered);
+                const nextCraft = cureStates.find(c => c.isGathered && !c.isCrafted);
+                if (nextRaw) {
+                    const f = CROP_FIELDS[nextRaw.fieldId];
+                    updateMissionUI(`Harvest ${nextRaw.rawEmoji} ${nextRaw.rawName} from ${f.name}!`, nextRaw.rawEmoji);
+                } else if (nextCraft) {
+                    const st = STATIONS[nextCraft.station];
+                    updateMissionUI(`Go inside ${st.emoji} ${st.name} to craft ${nextCraft.craftedName}!`, st.emoji);
+                }
+            } else if (missionPhase === 'return_to_heal' && patientMesh) {
+                patientMesh.position.set(HEALING_BED_POS.x, 0.55, HEALING_BED_POS.z);
+                renderCureChecklist();
+                updateMissionUI(`All cures ready! Bring them inside the 🏥 Hospital to Nurse Reindeer!`, '🏥');
+            }
+
+            lastSavedAtTimestamp = data.savedAt || Date.now();
+            updateSaveStatusLabel();
+        }
+
+        function initSavePreviewOnWelcome() {
+            const saved = readSavedGame();
+            const banner = document.getElementById('welcome-save-banner');
+            const playBtn = document.getElementById('welcome-play-btn');
+            const resetWrap = document.getElementById('welcome-reset-wrap');
+
+            if (saved) {
+                if (typeof saved.playerAge === 'number') selectPlayerAge(saved.playerAge, true);
+                if (typeof saved.difficultyAdjust === 'number') {
+                    difficultyAdjust = Math.max(-2, Math.min(2, Math.round(saved.difficultyAdjust)));
+                }
+                updateDifficultyUI();
+                const savedStars = Math.max(0, Number(saved.starsEarned) || 0);
+                const savedLvl = savedStars + 1;
+                const floors = Math.floor(savedLvl / 5) + 1;
+                banner.textContent = `💾 Saved Game Found! Hospital Lvl ${savedLvl} (${floors}F) • ⭐ ${savedStars} Stars • Age ${playerAge}`;
+                banner.classList.remove('hidden');
+                playBtn.textContent = '▶️ Continue Saved Rescue!';
+                resetWrap.classList.remove('hidden');
+            } else {
+                banner.classList.add('hidden');
+                playBtn.textContent = '🎄 Play Christmas Rescue!';
+                resetWrap.classList.add('hidden');
+                updateDifficultyUI();
+            }
+        }
+
+        function openSettingsModal() {
+            hideResetConfirm('settings');
+            selectPlayerAge(playerAge, true);
+            updateDifficultyUI();
+            updateSaveStatusLabel();
+            clearMovementInputs();
+            document.getElementById('settings-modal').classList.remove('hidden');
+        }
+
+        function closeSettingsModal() {
+            hideResetConfirm('settings');
+            document.getElementById('settings-modal').classList.add('hidden');
+            if (hasGameStarted) saveGameState();
+            renderer.domElement.focus();
+        }
+
+        function manualSaveNow() {
+            if (saveGameState()) {
+                playSound('pickup');
+                showToast('💾 Game saved!');
+            } else {
+                showToast('⚠️ Could not access browser storage.');
+            }
+        }
+
+        function showResetConfirm(where) {
+            document.getElementById(where + '-reset-confirm').classList.remove('hidden');
+        }
+
+        function hideResetConfirm(where) {
+            const el = document.getElementById(where + '-reset-confirm');
+            if (el) el.classList.add('hidden');
+        }
+
+        function confirmResetSave() {
+            try { localStorage.removeItem(SAVE_KEY); } catch (e) {}
+            clearMiniGameTimers();
+            activeMiniGame = null;
+            activeCraftModalCureIdx = -1;
+            activeSpeedUpFieldId = null;
+
+            starsEarned = 0;
+            currentPatientIndex = 0;
+            healedPatientIndices = [];
+            lastSavedAtTimestamp = 0;
+            document.getElementById('star-count').textContent = '0';
+            plazaTree.visible = false;
+            updateHospitalVisuals(false);
+            rebuildPlaypenFromHistory();
+
+            // Reset Crop Fields to fresh Level 1 state
+            Object.values(cropFieldRuntime).forEach(rt => {
+                rt.totalSec = BASE_CROP_REFILL_SEC;
+                rt.remainingSec = rt.cfg.initialRemaining;
+                rt.lastDrawnKey = '';
+                drawCropFieldSign(rt);
+            });
+
+            // Reset Squad position
+            selectLeader('dog', true);
+            heroes.dog.position.set(0, 0, 8);
+            heroes.bear.position.set(-1.3, 0, 9.2);
+            heroes.cat.position.set(1.3, 0, 9.2);
+            camera.position.set(0, 21, 32);
+            clearMovementInputs();
+
+            hideResetConfirm('settings');
+            hideResetConfirm('welcome');
+            document.getElementById('settings-modal').classList.add('hidden');
+            document.getElementById('craft-modal').classList.add('hidden');
+            document.getElementById('healing-modal').classList.add('hidden');
+            document.getElementById('speedup-modal').classList.add('hidden');
+
+            if (!document.getElementById('welcome-modal').classList.contains('hidden')) {
+                initSavePreviewOnWelcome();
+                showToast('🗑️ Saved game deleted! Ready for a fresh start!');
+            } else {
+                spawnCurrentPatient();
+                saveGameState();
+                showToast('🗑️ Save reset! Starting fresh from Hospital Level 1!');
+            }
+        }
+
         function startGame() {
+            const saved = readSavedGame();
             document.getElementById('welcome-modal').classList.add('hidden');
             ensureAudio();
             renderer.domElement.focus();
-            updateHospitalVisuals(false);
-            spawnCurrentPatient();
+            hasGameStarted = true;
+
+            if (saved) {
+                // Keep any Age or Difficulty change the player just tapped on the welcome screen
+                saved.playerAge = playerAge;
+                saved.difficultyAdjust = difficultyAdjust;
+                restoreFromSave(saved);
+                showToast(`💾 Welcome back! Resuming Hospital Level ${getHospitalLevel()}!`);
+            } else {
+                updateHospitalVisuals(false);
+                spawnCurrentPatient();
+            }
+            saveGameState();
         }
 
         function toggleCameraZoom() {
             cameraZoomOut = !cameraZoomOut;
             document.getElementById('zoom-label').textContent = cameraZoomOut ? 'Close' : 'Wide';
+            if (hasGameStarted) saveGameState();
         }
 
-        function selectLeader(who) {
+        function selectLeader(who, silent = false) {
             activeLeader = who;
             ['dog', 'bear', 'cat'].forEach(id => {
                 const btn = document.getElementById('btn-' + id);
@@ -2127,6 +2598,7 @@
                 pIcon.textContent = '✨';
                 pLabel.textContent = 'Cat Speed Dash';
             }
+            if (!silent && hasGameStarted) saveGameState();
         }
 
         let catDashTimer = 0;
@@ -2169,6 +2641,7 @@
                     }
                 });
                 showToast(smashed ? '💪 Roar! Dr. Bear smashed the ice boulder!' : '🐻 Walk close to an ice boulder to smash it!');
+                if (smashed) saveGameState();
             } else {
                 playSound('tiptoe');
                 catDashTimer = 3.5;
@@ -3016,6 +3489,7 @@
                 renderCureChecklist();
                 updateMissionUI(`Oops! Harvest ${c.rawEmoji} ${c.rawName} at ${field.name} again!`, c.rawEmoji);
                 showToast(`💔 3 wrong answers! You lost ${c.rawEmoji} ${c.rawName} — go harvest it again!`);
+                saveGameState();
                 return true;
             } else {
                 playSound('wrong');
@@ -3077,6 +3551,7 @@
                     updateMissionUI(`Next: Go inside the ${st.emoji} ${st.name} to make ${nextStation.craftedName}!`, st.emoji);
                 }
             }
+            saveGameState();
         }
 
         // --- Nurse Reindeer's Healing Room Modal Integration ---
@@ -3104,6 +3579,7 @@
                 renderCureChecklist();
                 updateMissionUI(`Oops! Harvest ${lostCure.rawEmoji} ${lostCure.rawName} at ${lostField.name} again!`, lostCure.rawEmoji);
                 showToast(`💔 3 wrong answers! ${lostCure.craftedEmoji} ${lostCure.craftedName} spilled — harvest ${lostCure.rawEmoji} again!`);
+                saveGameState();
                 return true;
             } else {
                 playSound('wrong');
@@ -3165,6 +3641,7 @@
             const justExpanded = builtHospitalExtraStories > prevStories;
 
             // Move Healed Patient into the Big Recovery Playpen Next to the Hospital!
+            healedPatientIndices.push(currentPatientIndex % PATIENTS.length);
             const pData = PATIENTS[currentPatientIndex % PATIENTS.length];
             const healedCopy = createAnimalMesh(pData.type, pData.color, pData.bellyColor, 0.88, false);
             const idx = healedPlaypenAnimals.length;
@@ -3183,8 +3660,11 @@
             }
 
             currentPatientIndex++;
+            updateDifficultyUI();
+            saveGameState();
             setTimeout(() => {
                 spawnCurrentPatient();
+                saveGameState();
             }, 900);
         }
 
@@ -3273,6 +3753,7 @@
             if (missionPhase === 'gather_and_craft') {
                 renderCureChecklist();
             }
+            saveGameState();
         }
 
         // ==========================================
@@ -3316,6 +3797,7 @@
             if (!document.getElementById('craft-modal').classList.contains('hidden')) return;
             if (!document.getElementById('healing-modal').classList.contains('hidden')) return;
             if (!document.getElementById('speedup-modal').classList.contains('hidden')) return;
+            if (!document.getElementById('settings-modal').classList.contains('hidden')) return;
 
             ensureAudio();
             const rect = renderer.domElement.getBoundingClientRect();
@@ -3548,7 +4030,14 @@
                 !welcomeClosed ||
                 !document.getElementById('craft-modal').classList.contains('hidden') ||
                 !document.getElementById('healing-modal').classList.contains('hidden') ||
-                !document.getElementById('speedup-modal').classList.contains('hidden');
+                !document.getElementById('speedup-modal').classList.contains('hidden') ||
+                !document.getElementById('settings-modal').classList.contains('hidden');
+
+            // Periodic Auto-Save every 5 seconds during active play
+            if (hasGameStarted && nowMs - lastAutoSaveMs > 5000) {
+                lastAutoSaveMs = nowMs;
+                saveGameState();
+            }
 
             const leader = heroes[activeLeader];
 
@@ -3693,6 +4182,7 @@
                         playSound('pickup');
                         showToast(`💖 Found ${pData.name}! Walk inside the 🏥 Hospital to Nurse Reindeer!`);
                         updateMissionUI(`Escort ${pData.name} inside the 🏥 Hospital to Nurse Reindeer!`, '🏥');
+                        saveGameState();
                     }
                 } else if (missionPhase === 'bring_to_hospital' && patientMesh) {
                     // Patient follows squad to hospital
@@ -3715,6 +4205,7 @@
                         const firstField = CROP_FIELDS[firstCure.fieldId];
                         showToast(`🦌 Nurse Reindeer asks for crops! Harvest ${firstCure.rawEmoji} at ${firstField.name}!`);
                         updateMissionUI(`Harvest ${firstCure.rawEmoji} ${firstCure.rawName} from ${firstField.name}!`, firstCure.rawEmoji);
+                        saveGameState();
                     }
                 } else if (missionPhase === 'gather_and_craft') {
                     // Check Harvesting Ready Crops from Crop Fields
@@ -3735,6 +4226,7 @@
                             const st = STATIONS[c.station];
                             showToast(`🧺 Harvested ${c.rawEmoji} ${c.rawName}! Go inside ${st.emoji} ${st.name}!`);
                             updateMissionUI(`Go inside ${st.emoji} ${st.name} to craft ${c.craftedName}!`, st.emoji);
+                            saveGameState();
                         }
                     });
 
@@ -3847,7 +4339,19 @@
             window.visualViewport.addEventListener('scroll', syncViewportSize);
         }
 
+        // Auto-save reliably when switching tabs, locking phone, or closing page
+        document.addEventListener('visibilitychange', () => {
+            if (document.hidden && hasGameStarted) saveGameState();
+        });
+        window.addEventListener('pagehide', () => {
+            if (hasGameStarted) saveGameState();
+        });
+        window.addEventListener('beforeunload', () => {
+            if (hasGameStarted) saveGameState();
+        });
+
         window.onload = () => {
+            initSavePreviewOnWelcome();
             syncViewportSize();
             requestAnimationFrame(animate);
         };
