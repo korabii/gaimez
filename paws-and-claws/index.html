@@ -2,25 +2,91 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>Paws & Claws: Christmas Animal Hospital</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
     <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
     <style>
-        body {
+        :root {
+            --app-height: 100dvh;
+        }
+        *, *::before, *::after {
+            -webkit-tap-highlight-color: transparent;
+            touch-action: manipulation;
+        }
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100dvh;
+            height: var(--app-height, 100dvh);
+            position: fixed;
+            top: 0;
+            left: 0;
             font-family: 'Fredoka', sans-serif;
             overflow: hidden;
+            overscroll-behavior: none;
             user-select: none;
             -webkit-user-select: none;
+            -webkit-touch-callout: none;
+            -webkit-text-size-adjust: 100%;
+            touch-action: manipulation;
             background-color: #081226;
         }
-        canvas {
+        #canvas-container, canvas {
             display: block;
             width: 100%;
             height: 100%;
             touch-action: none;
             outline: none;
+        }
+        button, .bubble-btn {
+            touch-action: manipulation;
+            -webkit-user-select: none;
+            user-select: none;
+            -webkit-touch-callout: none;
+        }
+        #dpad-container, #dpad-container button {
+            touch-action: none;
+        }
+        .modal-scroll {
+            touch-action: pan-y;
+            overscroll-behavior: contain;
+            -webkit-overflow-scrolling: touch;
+        }
+        .hud-top-left {
+            top: max(0.5rem, env(safe-area-inset-top));
+            left: max(0.5rem, env(safe-area-inset-left));
+            right: max(0.5rem, env(safe-area-inset-right));
+        }
+        .hud-top-right {
+            top: max(0.5rem, env(safe-area-inset-top));
+            right: max(0.5rem, env(safe-area-inset-right));
+        }
+        .hud-bottom {
+            bottom: max(0.5rem, env(safe-area-inset-bottom));
+            left: max(0.5rem, env(safe-area-inset-left));
+            right: max(0.5rem, env(safe-area-inset-right));
+        }
+        #minimap-canvas {
+            width: 96px;
+            height: 96px;
+        }
+        @media (min-width: 640px) {
+            #minimap-canvas {
+                width: 152px;
+                height: 152px;
+            }
+        }
+        @media (max-height: 500px) {
+            #minimap-canvas {
+                width: 78px;
+                height: 78px;
+            }
+            .landscape-compact-hide {
+                display: none !important;
+            }
         }
         .bubble-btn {
             transition: transform 0.12s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.12s ease;
@@ -53,20 +119,20 @@
         }
     </style>
 </head>
-<body class="w-screen h-screen relative overflow-hidden">
+<body class="overflow-hidden">
 
     <!-- 3D Game Canvas Container -->
     <div id="canvas-container" class="absolute inset-0 w-full h-full"></div>
 
     <!-- Top-Left & Top-Center HUD -->
-    <div class="absolute top-3 left-3 right-3 flex flex-wrap items-start justify-between gap-2 pointer-events-none z-10 pr-44 sm:pr-52">
+    <div class="hud-top-left absolute flex flex-wrap items-start justify-between gap-1.5 sm:gap-2 pointer-events-none z-10 pr-[118px] sm:pr-52">
         <!-- Star Counter & Hospital Level -->
-        <div class="flex flex-wrap items-center gap-2 pointer-events-auto">
-            <div class="bg-slate-900/90 backdrop-blur-md border-2 border-amber-400 rounded-2xl px-3.5 py-2 shadow-lg flex items-center gap-2">
-                <span class="text-2xl">⭐</span>
+        <div class="flex flex-wrap items-center gap-1.5 sm:gap-2 pointer-events-auto">
+            <div class="bg-slate-900/90 backdrop-blur-md border-2 border-amber-400 rounded-xl sm:rounded-2xl px-2.5 py-1 sm:px-3.5 sm:py-2 shadow-lg flex items-center gap-1.5 sm:gap-2">
+                <span class="text-lg sm:text-2xl">⭐</span>
                 <div>
-                    <div class="text-[10px] font-bold uppercase tracking-wider text-amber-300 leading-none">Gold Stars</div>
-                    <div id="star-count" class="text-lg sm:text-xl font-bold text-white leading-tight">0</div>
+                    <div class="text-[9px] sm:text-[10px] font-bold uppercase tracking-wider text-amber-300 leading-none">Stars</div>
+                    <div id="star-count" class="text-base sm:text-xl font-bold text-white leading-tight">0</div>
                 </div>
             </div>
 
@@ -80,33 +146,33 @@
         </div>
 
         <!-- Current Mission Banner & Multi-Step Cure Checklist -->
-        <div class="bg-slate-900/90 backdrop-blur-md border-2 border-rose-400 rounded-2xl px-4 py-2.5 shadow-lg flex-1 max-w-md pointer-events-auto">
-            <div class="flex items-center gap-3">
-                <span id="mission-icon" class="text-3xl">🎄</span>
+        <div class="bg-slate-900/90 backdrop-blur-md border-2 border-rose-400 rounded-xl sm:rounded-2xl px-2.5 py-1.5 sm:px-4 sm:py-2.5 shadow-lg flex-1 min-w-[140px] max-w-md pointer-events-auto">
+            <div class="flex items-center gap-2 sm:gap-3">
+                <span id="mission-icon" class="text-xl sm:text-3xl shrink-0">🎄</span>
                 <div class="flex-1 min-w-0">
-                    <div class="text-[10px] font-bold uppercase tracking-wider text-rose-300">Christmas Rescue Mission</div>
-                    <div id="mission-text" class="text-xs sm:text-sm font-bold text-white leading-snug">
+                    <div class="text-[9px] sm:text-[10px] font-bold uppercase tracking-wider text-rose-300 leading-tight">Rescue Mission</div>
+                    <div id="mission-text" class="text-[11px] sm:text-sm font-bold text-white leading-snug">
                         Follow your lantern & the map to find the chilly patient!
                     </div>
                 </div>
             </div>
 
             <!-- Multi-Step Cure Checklist (Shown when Nurse Reindeer diagnoses a patient) -->
-            <div id="cure-checklist" class="hidden mt-2 pt-2 border-t border-slate-700/80 grid grid-cols-1 gap-1.5"></div>
+            <div id="cure-checklist" class="hidden mt-1.5 sm:mt-2 pt-1.5 sm:pt-2 border-t border-slate-700/80 grid grid-cols-1 gap-1 sm:gap-1.5"></div>
         </div>
     </div>
 
     <!-- Top-Right Live Woodland & Village Minimap -->
-    <div class="absolute top-3 right-3 pointer-events-auto z-10 flex flex-col items-end gap-1.5">
-        <div class="bg-slate-900/90 backdrop-blur-md border-2 border-sky-400 rounded-2xl p-1.5 shadow-xl">
-            <div class="flex items-center justify-between px-1.5 pb-1">
-                <span class="text-[10px] font-bold uppercase tracking-wider text-sky-300">Village Map</span>
-                <button onclick="toggleCameraZoom()" class="text-[10px] font-bold bg-sky-500/20 hover:bg-sky-500/40 text-sky-200 px-1.5 py-0.5 rounded-md border border-sky-400/50">
+    <div class="hud-top-right absolute pointer-events-auto z-10 flex flex-col items-end gap-1">
+        <div class="bg-slate-900/90 backdrop-blur-md border-2 border-sky-400 rounded-xl sm:rounded-2xl p-1 sm:p-1.5 shadow-xl">
+            <div class="flex items-center justify-between gap-1 px-1 pb-1">
+                <span class="text-[9px] sm:text-[10px] font-bold uppercase tracking-wider text-sky-300">Map</span>
+                <button onclick="toggleCameraZoom()" class="text-[9px] sm:text-[10px] font-bold bg-sky-500/20 hover:bg-sky-500/40 text-sky-200 px-1.5 py-0.5 rounded-md border border-sky-400/50">
                     🔭 <span id="zoom-label">Zoom</span>
                 </button>
             </div>
-            <canvas id="minimap-canvas" width="152" height="152" class="rounded-xl bg-slate-950 border border-slate-700 block"></canvas>
-            <div class="flex flex-wrap items-center justify-center gap-1.5 pt-1 text-[9px] font-bold text-slate-300">
+            <canvas id="minimap-canvas" width="152" height="152" class="rounded-lg sm:rounded-xl bg-slate-950 border border-slate-700 block"></canvas>
+            <div class="landscape-compact-hide hidden sm:flex flex-wrap items-center justify-center gap-1.5 pt-1 text-[9px] font-bold text-slate-300">
                 <span>🏥Clinic</span>
                 <span>🥧Bake</span>
                 <span>🏭Fact</span>
@@ -117,119 +183,82 @@
     </div>
 
     <!-- Toast / Helper Speech Bubble -->
-    <div id="toast-box" class="hidden absolute top-32 sm:top-28 left-1/2 -translate-x-1/2 bg-rose-600 border-4 border-amber-300 text-white px-5 py-2.5 rounded-full shadow-2xl text-sm sm:text-base font-bold z-20 pointer-events-none whitespace-nowrap">
+    <div id="toast-box" class="hidden absolute top-4 sm:top-6 left-1/2 -translate-x-1/2 bg-rose-600 border-2 sm:border-4 border-amber-300 text-white px-4 sm:px-5 py-2 sm:py-2.5 rounded-2xl sm:rounded-full shadow-2xl text-xs sm:text-base font-bold z-50 pointer-events-none max-w-[90vw] text-center whitespace-normal leading-snug">
         🐾 Woof! Scent trail activated!
     </div>
 
     <!-- Bottom Controls: Squad Selector, Special Powers & On-Screen D-Pad -->
-    <div class="absolute bottom-3 left-3 right-3 flex items-end justify-between gap-2 pointer-events-none z-10">
+    <div class="hud-bottom absolute flex items-end justify-between gap-2 pointer-events-none z-10">
         <!-- Squad Hero Buttons & Special Power -->
-        <div class="flex flex-col gap-2 pointer-events-auto">
-            <div class="flex items-center gap-1.5 sm:gap-2 bg-slate-900/90 backdrop-blur-md p-1.5 sm:p-2 rounded-2xl border-2 border-slate-600 shadow-xl">
-                <button id="btn-dog" onclick="selectLeader('dog')" class="bubble-btn flex flex-col items-center px-2.5 sm:px-3 py-1.5 rounded-xl bg-amber-500/30 border-2 border-amber-400 text-white font-bold">
-                    <span class="text-xl sm:text-2xl">🐶</span>
-                    <span class="text-[11px] sm:text-xs">Dr. Dog</span>
+        <div class="flex flex-col gap-1.5 sm:gap-2 pointer-events-auto min-w-0">
+            <div class="flex items-center gap-1 sm:gap-2 bg-slate-900/90 backdrop-blur-md p-1 sm:p-2 rounded-xl sm:rounded-2xl border-2 border-slate-600 shadow-xl">
+                <button id="btn-dog" onclick="selectLeader('dog')" class="bubble-btn flex flex-col items-center px-2 sm:px-3 py-1 sm:py-1.5 rounded-lg sm:rounded-xl bg-amber-500/30 border-2 border-amber-400 text-white font-bold">
+                    <span class="text-lg sm:text-2xl leading-none">🐶</span>
+                    <span class="text-[10px] sm:text-xs whitespace-nowrap mt-0.5">Dr. Dog</span>
                 </button>
-                <button id="btn-bear" onclick="selectLeader('bear')" class="bubble-btn flex flex-col items-center px-2.5 sm:px-3 py-1.5 rounded-xl bg-slate-800 border-2 border-transparent text-slate-300 font-bold">
-                    <span class="text-xl sm:text-2xl">🐻</span>
-                    <span class="text-[11px] sm:text-xs">Dr. Bear</span>
+                <button id="btn-bear" onclick="selectLeader('bear')" class="bubble-btn flex flex-col items-center px-2 sm:px-3 py-1 sm:py-1.5 rounded-lg sm:rounded-xl bg-slate-800 border-2 border-transparent text-slate-300 font-bold">
+                    <span class="text-lg sm:text-2xl leading-none">🐻</span>
+                    <span class="text-[10px] sm:text-xs whitespace-nowrap mt-0.5">Dr. Bear</span>
                 </button>
-                <button id="btn-cat" onclick="selectLeader('cat')" class="bubble-btn flex flex-col items-center px-2.5 sm:px-3 py-1.5 rounded-xl bg-slate-800 border-2 border-transparent text-slate-300 font-bold">
-                    <span class="text-xl sm:text-2xl">🐱</span>
-                    <span class="text-[11px] sm:text-xs">Nurse Cat</span>
+                <button id="btn-cat" onclick="selectLeader('cat')" class="bubble-btn flex flex-col items-center px-2 sm:px-3 py-1 sm:py-1.5 rounded-lg sm:rounded-xl bg-slate-800 border-2 border-transparent text-slate-300 font-bold">
+                    <span class="text-lg sm:text-2xl leading-none">🐱</span>
+                    <span class="text-[10px] sm:text-xs whitespace-nowrap mt-0.5">Nurse Cat</span>
                 </button>
             </div>
 
-            <button id="power-btn" onclick="triggerHeroPower()" class="bubble-btn animate-pulse-glow bg-gradient-to-r from-red-600 via-rose-500 to-amber-500 text-white font-bold px-4 py-2.5 rounded-2xl border-4 border-amber-200 shadow-xl flex items-center justify-center gap-2 text-sm sm:text-base">
-                <span id="power-icon" class="text-xl">👃</span>
+            <button id="power-btn" onclick="triggerHeroPower()" class="bubble-btn animate-pulse-glow bg-gradient-to-r from-red-600 via-rose-500 to-amber-500 text-white font-bold px-3 sm:px-4 py-1.5 sm:py-2.5 rounded-xl sm:rounded-2xl border-2 sm:border-4 border-amber-200 shadow-xl flex items-center justify-center gap-1.5 sm:gap-2 text-xs sm:text-base whitespace-nowrap">
+                <span id="power-icon" class="text-base sm:text-xl">👃</span>
                 <span id="power-label">Dog Sniff Trail</span>
             </button>
         </div>
 
         <!-- Touch / Mouse Friendly D-Pad -->
-        <div class="pointer-events-auto bg-slate-900/85 backdrop-blur-md p-2 rounded-2xl border-2 border-slate-600 shadow-xl grid grid-cols-3 gap-1 w-32 h-32 sm:w-36 sm:h-36">
+        <div id="dpad-container" class="pointer-events-auto shrink-0 bg-slate-900/85 backdrop-blur-md p-1.5 sm:p-2 rounded-2xl border-2 border-slate-600 shadow-xl grid grid-cols-3 gap-1 w-28 h-28 sm:w-36 sm:h-36">
             <div></div>
-            <button id="pad-up" class="bubble-btn bg-slate-700 hover:bg-slate-600 active:bg-amber-500 text-white rounded-xl flex items-center justify-center text-lg sm:text-xl font-bold shadow">⬆️</button>
+            <button id="pad-up" class="bubble-btn bg-slate-700 hover:bg-slate-600 active:bg-amber-500 text-white rounded-lg sm:rounded-xl flex items-center justify-center text-base sm:text-xl font-bold shadow">⬆️</button>
             <div></div>
-            <button id="pad-left" class="bubble-btn bg-slate-700 hover:bg-slate-600 active:bg-amber-500 text-white rounded-xl flex items-center justify-center text-lg sm:text-xl font-bold shadow">⬅️</button>
-            <div class="flex items-center justify-center text-xs text-slate-400 font-bold">WALK</div>
-            <button id="pad-right" class="bubble-btn bg-slate-700 hover:bg-slate-600 active:bg-amber-500 text-white rounded-xl flex items-center justify-center text-lg sm:text-xl font-bold shadow">➡️</button>
+            <button id="pad-left" class="bubble-btn bg-slate-700 hover:bg-slate-600 active:bg-amber-500 text-white rounded-lg sm:rounded-xl flex items-center justify-center text-base sm:text-xl font-bold shadow">⬅️</button>
+            <div class="flex items-center justify-center text-[9px] sm:text-xs text-slate-400 font-bold">WALK</div>
+            <button id="pad-right" class="bubble-btn bg-slate-700 hover:bg-slate-600 active:bg-amber-500 text-white rounded-lg sm:rounded-xl flex items-center justify-center text-base sm:text-xl font-bold shadow">➡️</button>
             <div></div>
-            <button id="pad-down" class="bubble-btn bg-slate-700 hover:bg-slate-600 active:bg-amber-500 text-white rounded-xl flex items-center justify-center text-lg sm:text-xl font-bold shadow">⬇️</button>
+            <button id="pad-down" class="bubble-btn bg-slate-700 hover:bg-slate-600 active:bg-amber-500 text-white rounded-lg sm:rounded-xl flex items-center justify-center text-base sm:text-xl font-bold shadow">⬇️</button>
             <div></div>
         </div>
     </div>
 
-    <!-- Interactive 3-Stage Crafting Mini-Game Modal (Bakery, Factory, Post Office, Cocoa Cafe) -->
-    <div id="craft-modal" class="hidden absolute inset-0 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4 z-30">
-        <div class="bg-slate-900 border-4 border-amber-400 rounded-3xl max-w-md w-full p-5 sm:p-6 shadow-2xl text-center">
-            <div id="craft-station-badge" class="inline-block bg-amber-500/20 border border-amber-400 text-amber-300 text-xs font-bold px-3 py-1 rounded-full mb-1">
-                🥧 Cozy Christmas Bakery
+    <!-- Interactive Crafting Mini-Game Modal (Bakery, Factory, Post Office, Cocoa Cafe) -->
+    <div id="craft-modal" class="hidden absolute inset-0 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 z-30">
+        <div class="modal-scroll bg-slate-900 border-4 border-amber-400 rounded-3xl max-w-md w-full max-h-[calc(100%-1rem)] overflow-y-auto p-4 sm:p-6 shadow-2xl text-center">
+            <div class="flex flex-wrap items-center justify-center gap-1.5 mb-1.5">
+                <div id="craft-station-badge" class="inline-block bg-amber-500/20 border border-amber-400 text-amber-300 text-xs font-bold px-3 py-0.5 rounded-full">
+                    🥧 Cozy Christmas Bakery
+                </div>
+                <div id="craft-game-badge" class="inline-block bg-sky-500/20 border border-sky-400 text-sky-200 text-xs font-bold px-3 py-0.5 rounded-full">
+                    🎲 Mini-Game
+                </div>
             </div>
             <h2 id="craft-title" class="text-xl sm:text-2xl font-bold text-white mb-1">Baking Holly Berry Pie!</h2>
-            <p id="craft-subtitle" class="text-xs sm:text-sm text-slate-300 mb-3">Complete 3 fun steps to craft your cure!</p>
-
-            <!-- Step Progress Dots -->
-            <div class="flex items-center justify-center gap-2 mb-4">
-                <span id="craft-dot-1" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-400 text-slate-950">1. Count</span>
-                <span id="craft-dot-2" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-slate-700 text-slate-300">2. Add (+)</span>
-                <span id="craft-dot-3" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-slate-700 text-slate-300">3. Pattern</span>
-            </div>
-
-            <!-- Stage 1: Count the Festive Objects -->
-            <div id="craft-stage-1" class="space-y-3">
-                <div id="craft-pick-prompt" class="text-sm font-bold text-amber-200">How many treats do you see?</div>
-                <div id="craft-count-display" class="text-2xl sm:text-3xl tracking-widest bg-slate-800/80 py-3 px-2 rounded-2xl border border-slate-700 leading-relaxed"></div>
-                <div id="craft-choices" class="grid grid-cols-3 gap-2.5"></div>
-            </div>
-
-            <!-- Stage 2: Kid-Friendly Addition (+) -->
-            <div id="craft-stage-2" class="hidden space-y-3">
-                <div id="craft-meter-label" class="text-sm font-bold text-sky-200">Solve the sum to power the machine!</div>
-                <div id="craft-add-question" class="text-3xl sm:text-4xl font-bold text-white bg-slate-800/90 py-3.5 rounded-2xl border-2 border-sky-400/50">5 + 4 = ?</div>
-                <div id="craft-add-choices" class="grid grid-cols-3 gap-2.5"></div>
-            </div>
-
-            <!-- Stage 3: Number Pattern / Skip-Counting -->
-            <div id="craft-stage-3" class="hidden space-y-3">
-                <div id="craft-star-label" class="text-sm font-bold text-emerald-300">Find the missing number to finish!</div>
-                <div id="craft-seq-question" class="text-2xl sm:text-3xl font-bold text-amber-300 bg-slate-800/90 py-3.5 rounded-2xl border-2 border-emerald-400/50">2, 4, 6, ?</div>
-                <div id="craft-seq-choices" class="grid grid-cols-3 gap-2.5"></div>
-            </div>
+            <div id="craft-lives" class="text-xs sm:text-sm font-bold text-rose-300 mb-3">Tries left: ❤️❤️❤️</div>
+            <div id="craft-game-body" class="space-y-3"></div>
         </div>
     </div>
 
-    <!-- Nurse Reindeer's Interactive 3-Stage Healing Mini-Game Modal -->
-    <div id="healing-modal" class="hidden absolute inset-0 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4 z-30">
-        <div class="bg-slate-900 border-4 border-rose-400 rounded-3xl max-w-md w-full p-5 sm:p-6 shadow-2xl text-center">
-            <div class="text-4xl mb-1">🦌❤️‍🩹</div>
-            <h2 id="heal-title" class="text-xl sm:text-2xl font-bold text-white mb-1">Nurse Reindeer's Healing Room</h2>
-            <p id="heal-subtitle" class="text-xs sm:text-sm text-rose-200 mb-3">Solve Nurse Reindeer's healing sums to make our friend all better!</p>
-
-            <!-- Step Pills -->
-            <div class="flex items-center justify-center gap-2 mb-4">
-                <span id="heal-dot-1" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-rose-500 text-white">1. Heart (+)</span>
-                <span id="heal-dot-2" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-slate-700 text-slate-300">2. Warmth (-)</span>
-                <span id="heal-dot-3" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-slate-700 text-slate-300">3. Sticker</span>
+    <!-- Nurse Reindeer's Interactive Healing Mini-Game Modal -->
+    <div id="healing-modal" class="hidden absolute inset-0 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 z-30">
+        <div class="modal-scroll bg-slate-900 border-4 border-rose-400 rounded-3xl max-w-md w-full max-h-[calc(100%-1rem)] overflow-y-auto p-4 sm:p-6 shadow-2xl text-center">
+            <div class="text-3xl sm:text-4xl mb-1">🦌❤️‍🩹</div>
+            <div id="heal-game-badge" class="inline-block bg-rose-500/20 border border-rose-400 text-rose-200 text-xs font-bold px-3 py-0.5 rounded-full mb-1">
+                🎲 Healing Challenge
             </div>
+            <h2 id="heal-title" class="text-xl sm:text-2xl font-bold text-white mb-0.5">Nurse Reindeer's Healing Room</h2>
+            <p id="heal-subtitle" class="text-xs sm:text-sm text-rose-200 mb-2">Complete Nurse Reindeer's challenge to make our friend all better!</p>
+            <div id="heal-lives" class="text-xs sm:text-sm font-bold text-rose-300 mb-3">Tries left: ❤️❤️❤️</div>
 
-            <!-- Heal Stage 1: Heartbeat Addition -->
-            <div id="heal-stage-1" class="space-y-3">
-                <div class="text-sm font-bold text-rose-200">💓 Solve the Heartbeat Sum!</div>
-                <div id="heal-q1-text" class="text-3xl sm:text-4xl font-bold text-white bg-rose-950/50 py-3.5 rounded-2xl border-2 border-rose-400/60">6 + 5 = ?</div>
-                <div id="heal-q1-choices" class="grid grid-cols-3 gap-2.5"></div>
-            </div>
+            <div id="heal-game-body" class="space-y-3"></div>
 
-            <!-- Heal Stage 2: Cozy Subtraction -->
-            <div id="heal-stage-2" class="hidden space-y-3">
-                <div id="heal-cure-names" class="text-sm font-bold text-amber-200">🧣 Solve the Cozy Subtraction!</div>
-                <div id="heal-q2-text" class="text-3xl sm:text-4xl font-bold text-white bg-emerald-950/50 py-3.5 rounded-2xl border-2 border-emerald-400/60">12 - 4 = ?</div>
-                <div id="heal-q2-choices" class="grid grid-cols-3 gap-2.5"></div>
-            </div>
-
-            <!-- Heal Stage 3: Pick a Get-Well Sticker -->
+            <!-- Heal Final Stage: Pick a Get-Well Sticker -->
             <div id="heal-stage-3" class="hidden space-y-3">
-                <div class="text-sm font-bold text-emerald-300">Pick a celebratory sticker for the Recovery Playpen!</div>
+                <div class="text-sm font-bold text-emerald-300">🎉 Amazing! Pick a celebratory sticker for the Recovery Playpen!</div>
                 <div class="grid grid-cols-3 gap-2.5">
                     <button onclick="completeHealing('⭐')" class="bubble-btn bg-slate-800 hover:bg-slate-700 border-2 border-amber-400 rounded-2xl py-3 flex flex-col items-center">
                         <span class="text-3xl">⭐</span>
@@ -249,21 +278,21 @@
     </div>
 
     <!-- Welcome Overlay -->
-    <div id="welcome-modal" class="absolute inset-0 bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-4 z-40">
-        <div class="bg-slate-900 border-4 border-red-500 rounded-3xl max-w-lg w-full p-6 sm:p-8 shadow-2xl text-center">
-            <div class="flex justify-center gap-2 text-4xl sm:text-5xl mb-2">
+    <div id="welcome-modal" class="absolute inset-0 bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-3 sm:p-4 z-40">
+        <div class="modal-scroll bg-slate-900 border-4 border-red-500 rounded-3xl max-w-lg w-full max-h-[calc(100%-1rem)] overflow-y-auto p-4 sm:p-8 shadow-2xl text-center">
+            <div class="flex justify-center gap-2 text-3xl sm:text-5xl mb-1.5 sm:mb-2">
                 <span>🐶</span><span>🐻</span><span>🐱</span><span>🦌</span>
             </div>
-            <h1 class="text-2xl sm:text-3xl font-bold text-white mb-2">Paws & Claws: Christmas Hospital</h1>
-            <p class="text-slate-300 text-sm sm:text-base mb-5 leading-relaxed">
+            <h1 class="text-xl sm:text-3xl font-bold text-white mb-1.5 sm:mb-2">Paws & Claws: Christmas Hospital</h1>
+            <p class="text-slate-300 text-xs sm:text-base mb-3 sm:mb-5 leading-relaxed">
                 Explore the snowy Christmas village by lantern light! Rescue chilly animals, check in with <strong class="text-rose-400">Nurse Reindeer</strong> inside the clinic, and visit the <strong class="text-amber-300">Bakery</strong>, <strong class="text-sky-300">Factory</strong>, <strong class="text-red-400">Post Office</strong>, &amp; <strong class="text-orange-300">Cocoa Cafe</strong>!
             </p>
-            <div class="bg-slate-800/90 rounded-2xl p-3.5 text-left text-xs sm:text-sm text-slate-200 space-y-1.5 mb-5 border border-slate-700">
+            <div class="bg-slate-800/90 rounded-2xl p-3 sm:p-3.5 text-left text-xs sm:text-sm text-slate-200 space-y-1.5 mb-4 sm:mb-5 border border-slate-700">
                 <div>🌉 <strong>Cross the Bridges:</strong> Use the wooden bridges to cross the icy woodland river!</div>
                 <div>🏠 <strong>Walk Inside Buildings:</strong> Walk right into the Hospital, Factory, Cafe, Bakery &amp; Post Office!</div>
                 <div>🩺 <strong>Healed Playpen:</strong> Every healed friend joins the big playpen next to the hospital to dance!</div>
             </div>
-            <button onclick="startGame()" class="bubble-btn w-full bg-gradient-to-r from-red-600 via-rose-500 to-amber-500 text-white font-bold text-lg sm:text-xl py-3.5 rounded-2xl shadow-xl border-4 border-amber-200">
+            <button onclick="startGame()" class="bubble-btn w-full bg-gradient-to-r from-red-600 via-rose-500 to-amber-500 text-white font-bold text-base sm:text-xl py-3 sm:py-3.5 rounded-2xl shadow-xl border-4 border-amber-200">
                 🎄 Play Christmas Rescue!
             </button>
         </div>
@@ -281,6 +310,23 @@
             if (audioCtx.state === 'suspended') {
                 audioCtx.resume();
             }
+        }
+
+        function playTone(freq, duration = 0.22, wave = 'sine') {
+            try {
+                ensureAudio();
+                const now = audioCtx.currentTime;
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = wave;
+                osc.frequency.setValueAtTime(freq, now);
+                gain.gain.setValueAtTime(0.15, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + duration);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start(now);
+                osc.stop(now + duration);
+            } catch (e) {}
         }
 
         function playSound(type) {
@@ -332,6 +378,28 @@
                     gain.gain.exponentialRampToValueAtTime(0.01, now + 0.12);
                     osc.start(now);
                     osc.stop(now + 0.12);
+                } else if (type === 'wrong') {
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(240, now);
+                    osc.frequency.exponentialRampToValueAtTime(150, now + 0.18);
+                    gain.gain.setValueAtTime(0.11, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.2);
+                    osc.start(now);
+                    osc.stop(now + 0.2);
+                } else if (type === 'fail') {
+                    const notes = [330, 261.63, 196];
+                    notes.forEach((freq, i) => {
+                        const o = audioCtx.createOscillator();
+                        const g = audioCtx.createGain();
+                        o.type = 'sawtooth';
+                        o.connect(g);
+                        g.connect(audioCtx.destination);
+                        o.frequency.setValueAtTime(freq, now + i * 0.13);
+                        g.gain.setValueAtTime(0.12, now + i * 0.13);
+                        g.gain.exponentialRampToValueAtTime(0.01, now + i * 0.13 + 0.22);
+                        o.start(now + i * 0.13);
+                        o.stop(now + i * 0.13 + 0.22);
+                    });
                 } else if (type === 'fanfare') {
                     const notes = [523.25, 659.25, 783.99, 1046.5];
                     notes.forEach((freq, i) => {
@@ -478,16 +546,24 @@
         let activeLeader = 'dog';
         let cameraZoomOut = false;
 
+        const MAX_CHALLENGE_MISTAKES = 3;
         let cureStates = [];
         let activeCraftModalCureIdx = -1;
-        let craftStep = 1;
-        let craftMathAnswers = { step1: 0, step2: 0, step3: 0 };
+        let craftMistakes = 0;
+        let healMistakes = 0;
 
-        let healStep = 1;
-        let healMathAnswers = { step1: 0, step2: 0 };
+        let activeMiniGame = null;
+        let activeMiniGameTimers = [];
+        let miniGameDeck = [];
+        let lastMiniGameId = null;
 
         const keysPressed = {};
         let targetWaypoint = null;
+
+        function clearMovementInputs() {
+            targetWaypoint = null;
+            Object.keys(keysPressed).forEach(k => { keysPressed[k] = false; });
+        }
 
         // ==========================================
         // 3. THREE.JS SCENE SETUP (Optimized for Cool Battery Life)
@@ -505,7 +581,7 @@
             antialias: true,
             powerPreference: 'low-power'
         });
-        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setSize(window.innerWidth, window.innerHeight, false);
         renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.25));
         renderer.shadowMap.enabled = false;
         container.appendChild(renderer.domElement);
@@ -707,6 +783,7 @@
         const clinicTealMat = new THREE.MeshLambertMaterial({ color: 0x0ea5e9 });
         const trimRedMat = new THREE.MeshLambertMaterial({ color: 0xdc2626 });
         const roofMat = new THREE.MeshLambertMaterial({ color: 0xf8fafc, transparent: true, opacity: 1 });
+        const roofTrimMat = new THREE.MeshLambertMaterial({ color: 0xdc2626, transparent: true, opacity: 1 });
         const frontWallMat = new THREE.MeshLambertMaterial({ color: 0xffffff, transparent: true, opacity: 1 });
 
         // Place Scenic Christmas Trees Around the Bigger Map (Keeping Paths, River & Buildings Clear)
@@ -760,23 +837,30 @@
         frontRight.position.set(3.8, 2.2, 4.4);
         const frontHeader = new THREE.Mesh(new THREE.BoxGeometry(4.0, 1.2, 0.35), frontWallMat);
         frontHeader.position.set(0, 3.8, 4.4);
+        hospitalGroup.add(frontLeft, frontRight, frontHeader);
 
-        // Medical Cross Sign Plaque above Doors
-        const signBoard = new THREE.Mesh(new THREE.BoxGeometry(2.4, 1.5, 0.3), wallMat);
-        signBoard.position.set(0, 4.75, 4.55);
-        const crossV = new THREE.Mesh(new THREE.BoxGeometry(0.38, 1.1, 0.36), trimRedMat);
-        crossV.position.set(0, 4.75, 4.58);
-        const crossH = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.38, 0.36), trimRedMat);
-        crossH.position.set(0, 4.75, 4.58);
-        hospitalGroup.add(frontLeft, frontRight, frontHeader, signBoard, crossV, crossH);
+        // Hospital Roof, Red Trim & Front Medical Cross Sign (Fades & hides cleanly when squad walks inside!)
+        const hospitalRoofGroup = new THREE.Group();
 
-        // Hospital Roof with Red Trim (Fades dollhouse-style when squad walks inside!)
-        const hRoof = new THREE.Mesh(new THREE.ConeGeometry(8.4, 2.9, 4), roofMat);
-        hRoof.rotation.y = Math.PI / 4;
-        hRoof.position.set(0, 5.8, 0);
-        const roofRim = new THREE.Mesh(new THREE.BoxGeometry(11.6, 0.32, 9.6), trimRedMat);
+        const hRoofGeo = new THREE.ConeGeometry(8.2, 2.8, 4);
+        hRoofGeo.rotateY(Math.PI / 4);
+        const hRoof = new THREE.Mesh(hRoofGeo, roofMat);
+        hRoof.scale.set(1.0, 1.0, 9.6 / 11.6);
+        hRoof.position.set(0, 5.85, 0);
+
+        const roofRim = new THREE.Mesh(new THREE.BoxGeometry(11.6, 0.32, 9.6), roofTrimMat);
         roofRim.position.set(0, 4.45, 0);
-        hospitalGroup.add(hRoof, roofRim);
+
+        // Medical Cross Sign Plaque mounted clearly in front of the roofline
+        const signBoard = new THREE.Mesh(new THREE.BoxGeometry(2.6, 1.5, 0.28), frontWallMat);
+        signBoard.position.set(0, 4.75, 4.98);
+        const crossV = new THREE.Mesh(new THREE.BoxGeometry(0.38, 1.05, 0.12), roofTrimMat);
+        crossV.position.set(0, 4.75, 5.14);
+        const crossH = new THREE.Mesh(new THREE.BoxGeometry(1.05, 0.38, 0.12), roofTrimMat);
+        crossH.position.set(0, 4.75, 5.14);
+
+        hospitalRoofGroup.add(hRoof, roofRim, signBoard, crossV, crossH);
+        hospitalGroup.add(hospitalRoofGroup);
 
         // Interior Medical Details: Medicine Cabinet & Heart Monitor
         const medCabinet = new THREE.Mesh(new THREE.BoxGeometry(1.6, 2.2, 0.7), clinicTealMat);
@@ -918,7 +1002,7 @@
                 roof.position.y = 5.4;
                 const icingTrim = new THREE.Mesh(
                     new THREE.BoxGeometry(10.0, 0.35, 8.6),
-                    new THREE.MeshBasicMaterial({ color: 0xffffff })
+                    sRoofMat
                 );
                 icingTrim.position.y = 4.05;
 
@@ -1258,7 +1342,7 @@
                 } else if (c.isCrafted) {
                     statusBadge = `<span class="line-through text-emerald-300">✅ ${c.craftedEmoji} ${c.craftedName} Ready!</span>`;
                 }
-                return `<div class="flex items-center justify-between bg-slate-800/80 px-2.5 py-1 rounded-lg text-[11px] font-bold text-white border border-slate-700">
+                return `<div class="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 bg-slate-800/80 px-2 py-1 rounded-lg text-[10px] sm:text-[11px] font-bold text-white border border-slate-700">
                     <span>${c.craftedEmoji} ${c.craftedName}</span>
                     ${statusBadge}
                 </div>`;
@@ -1299,9 +1383,9 @@
             ['dog', 'bear', 'cat'].forEach(id => {
                 const btn = document.getElementById('btn-' + id);
                 if (id === who) {
-                    btn.className = 'bubble-btn flex flex-col items-center px-2.5 sm:px-3 py-1.5 rounded-xl bg-amber-500/30 border-2 border-amber-400 text-white font-bold';
+                    btn.className = 'bubble-btn flex flex-col items-center px-2 sm:px-3 py-1 sm:py-1.5 rounded-lg sm:rounded-xl bg-amber-500/30 border-2 border-amber-400 text-white font-bold';
                 } else {
-                    btn.className = 'bubble-btn flex flex-col items-center px-2.5 sm:px-3 py-1.5 rounded-xl bg-slate-800 border-2 border-transparent text-slate-300 font-bold';
+                    btn.className = 'bubble-btn flex flex-col items-center px-2 sm:px-3 py-1 sm:py-1.5 rounded-lg sm:rounded-xl bg-slate-800 border-2 border-transparent text-slate-300 font-bold';
                 }
             });
 
@@ -1362,7 +1446,52 @@
             }
         }
 
-        // --- Interactive 3-Stage Math Crafting Mini-Game (Ages 6-9) ---
+        // ==========================================
+        // 10B. RANDOMIZED MINI-GAME ENGINE (6 Distinct Mini-Games!)
+        // ==========================================
+        const MINI_GAME_CATALOG = [
+            { id: 'memory', label: '🧠 Christmas Memory Match' },
+            { id: 'balance', label: '⚖️ Magic Balance Scale' },
+            { id: 'simon', label: '🎵 Holiday Light Sequence' },
+            { id: 'sort', label: '🔢 Order the Snowballs' },
+            { id: 'odd_one_out', label: '🔍 Spot the Odd One Out' },
+            { id: 'math_mix', label: '🧮 Festive Math Mix' }
+        ];
+
+        function clearMiniGameTimers() {
+            activeMiniGameTimers.forEach(id => clearTimeout(id));
+            activeMiniGameTimers = [];
+        }
+
+        function scheduleMiniGameTimer(fn, ms) {
+            const id = setTimeout(fn, ms);
+            activeMiniGameTimers.push(id);
+            return id;
+        }
+
+        function shuffleArray(arr) {
+            const copy = arr.slice();
+            for (let i = copy.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [copy[i], copy[j]] = [copy[j], copy[i]];
+            }
+            return copy;
+        }
+
+        function pickRandomMiniGame() {
+            if (miniGameDeck.length === 0) {
+                miniGameDeck = shuffleArray(MINI_GAME_CATALOG);
+                if (miniGameDeck.length > 1 && miniGameDeck[miniGameDeck.length - 1].id === lastMiniGameId) {
+                    const tmp = miniGameDeck[0];
+                    miniGameDeck[0] = miniGameDeck[miniGameDeck.length - 1];
+                    miniGameDeck[miniGameDeck.length - 1] = tmp;
+                }
+            }
+            const chosen = miniGameDeck.pop();
+            lastMiniGameId = chosen.id;
+            return chosen;
+        }
+
         function generateMathChoices(correctAns) {
             const set = new Set([correctAns]);
             while (set.size < 3) {
@@ -1370,123 +1499,740 @@
                 const candidate = Math.max(1, correctAns + offset);
                 set.add(candidate);
             }
-            return Array.from(set).sort(() => Math.random() - 0.5);
+            return shuffleArray(Array.from(set));
+        }
+
+        function startRandomMiniGame({ containerId, badgeId, accent, rawEmoji, onWin, onMistake }) {
+            clearMiniGameTimers();
+            const chosen = pickRandomMiniGame();
+            const badgeEl = document.getElementById(badgeId);
+            if (badgeEl) badgeEl.textContent = chosen.label;
+
+            activeMiniGame = {
+                id: chosen.id,
+                containerId,
+                accent: accent || 'amber',
+                rawEmoji: rawEmoji || '🎄',
+                onWin,
+                onMistake,
+                locked: false,
+                state: {}
+            };
+
+            if (chosen.id === 'memory') initMemoryMiniGame();
+            else if (chosen.id === 'balance') initBalanceMiniGame();
+            else if (chosen.id === 'simon') initSimonMiniGame();
+            else if (chosen.id === 'sort') initSortMiniGame();
+            else if (chosen.id === 'odd_one_out') initOddOneOutMiniGame();
+            else initMathMixMiniGame();
+        }
+
+        // --- Mini-Game 1: Christmas Memory Match ---
+        function initMemoryMiniGame() {
+            const pool = shuffleArray(['🎄', '🎁', '⭐', '⛄', '🦌', '🍪', '🔔', '🧦', '🍬', '🧤']);
+            const pairs = pool.slice(0, 3);
+            const cards = shuffleArray([...pairs, ...pairs]).map((emoji, idx) => ({
+                idx, emoji, flipped: true, matched: false
+            }));
+            activeMiniGame.state = { cards, openIndices: [], peeking: true };
+            activeMiniGame.locked = true;
+            renderMemoryMiniGame('👀 Peek & remember where the pairs are!');
+            scheduleMiniGameTimer(() => {
+                if (!activeMiniGame || activeMiniGame.id !== 'memory') return;
+                activeMiniGame.state.cards.forEach(c => { c.flipped = false; });
+                activeMiniGame.state.peeking = false;
+                activeMiniGame.locked = false;
+                renderMemoryMiniGame('Tap 2 snowflakes to match all 3 pairs!');
+            }, 1700);
+        }
+
+        function renderMemoryMiniGame(statusText) {
+            const mg = activeMiniGame;
+            const box = document.getElementById(mg.containerId);
+            const matchedPairs = mg.state.cards.filter(c => c.matched).length / 2;
+            box.innerHTML = `
+                <div class="text-xs sm:text-sm font-bold text-amber-200">${statusText}</div>
+                <div class="text-[11px] font-bold text-slate-400">Pairs found: ${matchedPairs} / 3</div>
+                <div class="grid grid-cols-3 gap-2.5">
+                    ${mg.state.cards.map(c => {
+                        const showFace = c.flipped || c.matched;
+                        const borderClass = c.matched
+                            ? 'border-emerald-400 bg-emerald-950/60'
+                            : showFace
+                                ? 'border-amber-400 bg-slate-800'
+                                : 'border-sky-400/60 bg-slate-800 hover:bg-slate-700';
+                        return `<button onclick="clickMemoryCard(${c.idx})" class="bubble-btn ${borderClass} border-2 rounded-2xl h-20 sm:h-24 flex items-center justify-center text-3xl sm:text-4xl shadow-md">
+                            ${showFace ? c.emoji : '❄️'}
+                        </button>`;
+                    }).join('')}
+                </div>
+            `;
+        }
+
+        function clickMemoryCard(idx) {
+            const mg = activeMiniGame;
+            if (!mg || mg.id !== 'memory' || mg.locked) return;
+            const card = mg.state.cards[idx];
+            if (!card || card.flipped || card.matched) return;
+
+            card.flipped = true;
+            mg.state.openIndices.push(idx);
+            playTone(580, 0.12);
+            renderMemoryMiniGame('Pick another snowflake to make a match!');
+
+            if (mg.state.openIndices.length === 2) {
+                mg.locked = true;
+                const [i1, i2] = mg.state.openIndices;
+                const c1 = mg.state.cards[i1];
+                const c2 = mg.state.cards[i2];
+                if (c1.emoji === c2.emoji) {
+                    c1.matched = true;
+                    c2.matched = true;
+                    mg.state.openIndices = [];
+                    playSound('pickup');
+                    const allMatched = mg.state.cards.every(c => c.matched);
+                    renderMemoryMiniGame(allMatched ? '🎉 All pairs matched!' : '✨ Nice match! Keep going!');
+                    scheduleMiniGameTimer(() => {
+                        if (!activeMiniGame || activeMiniGame.id !== 'memory') return;
+                        mg.locked = false;
+                        if (allMatched) mg.onWin();
+                    }, 360);
+                } else {
+                    renderMemoryMiniGame('Oops! Remember those spots...');
+                    const failedOut = mg.onMistake('Not a match — remember where those cards are!');
+                    if (failedOut) return;
+                    scheduleMiniGameTimer(() => {
+                        if (!activeMiniGame || activeMiniGame.id !== 'memory') return;
+                        c1.flipped = false;
+                        c2.flipped = false;
+                        mg.state.openIndices = [];
+                        mg.locked = false;
+                        renderMemoryMiniGame('Try another pair!');
+                    }, 680);
+                }
+            }
+        }
+
+        // --- Mini-Game 2: Magic Balance Scale ---
+        function makeBalanceRound(roundNum) {
+            const pool = shuffleArray([2, 3, 4, 5, 6, 7, 8]);
+            const weights = shuffleArray([1, ...pool.slice(0, 3)]).sort((a, b) => a - b);
+            const picks = roundNum === 1 ? 2 : 3;
+            let target = 0;
+            for (let i = 0; i < picks; i++) {
+                target += weights[Math.floor(Math.random() * weights.length)];
+            }
+            if (target < 5) target += weights[weights.length - 1];
+            return { target, weights, current: 0 };
+        }
+
+        function initBalanceMiniGame() {
+            activeMiniGame.state = {
+                round: 1,
+                totalRounds: 2,
+                data: makeBalanceRound(1)
+            };
+            renderBalanceMiniGame();
+        }
+
+        function renderBalanceMiniGame() {
+            const mg = activeMiniGame;
+            const { round, totalRounds, data } = mg.state;
+            const pct = Math.min(100, Math.round((data.current / data.target) * 100));
+            const box = document.getElementById(mg.containerId);
+            box.innerHTML = `
+                <div class="text-xs sm:text-sm font-bold text-sky-200">
+                    ⚖️ Round ${round}/${totalRounds}: Tap weights to hit <strong>${data.target}</strong> exactly!
+                </div>
+                <div class="bg-slate-800/90 border-2 border-sky-400/60 rounded-2xl p-3 space-y-2">
+                    <div class="flex items-center justify-between text-base sm:text-lg font-bold text-white">
+                        <span>Pan: <span class="text-amber-300">${data.current}</span></span>
+                        <span class="text-2xl">⚖️</span>
+                        <span>Goal: <span class="text-emerald-300">${data.target}</span></span>
+                    </div>
+                    <div class="w-full h-3.5 bg-slate-950 rounded-full overflow-hidden border border-slate-700">
+                        <div class="h-full bg-gradient-to-r from-sky-400 to-emerald-400 transition-all duration-150" style="width:${pct}%"></div>
+                    </div>
+                </div>
+                <div class="grid grid-cols-4 gap-2">
+                    ${data.weights.map(w => `
+                        <button onclick="addBalanceWeight(${w})" class="bubble-btn bg-slate-800 hover:bg-slate-700 border-2 border-amber-400/80 rounded-2xl py-3 text-xl sm:text-2xl font-bold text-white shadow-md">
+                            +${w}
+                        </button>
+                    `).join('')}
+                </div>
+                <button onclick="resetBalancePan()" class="bubble-btn text-xs font-bold text-slate-300 bg-slate-800/80 hover:bg-slate-700 border border-slate-600 px-3 py-1.5 rounded-xl">
+                    🔄 Clear Pan
+                </button>
+            `;
+        }
+
+        function resetBalancePan() {
+            const mg = activeMiniGame;
+            if (!mg || mg.id !== 'balance' || mg.locked) return;
+            mg.state.data.current = 0;
+            playTone(360, 0.1);
+            renderBalanceMiniGame();
+        }
+
+        function addBalanceWeight(w) {
+            const mg = activeMiniGame;
+            if (!mg || mg.id !== 'balance' || mg.locked) return;
+            const d = mg.state.data;
+            d.current += w;
+            if (d.current === d.target) {
+                playSound('pickup');
+                renderBalanceMiniGame();
+                if (mg.state.round < mg.state.totalRounds) {
+                    mg.locked = true;
+                    scheduleMiniGameTimer(() => {
+                        if (!activeMiniGame || activeMiniGame.id !== 'balance') return;
+                        mg.state.round++;
+                        mg.state.data = makeBalanceRound(mg.state.round);
+                        mg.locked = false;
+                        renderBalanceMiniGame();
+                    }, 360);
+                } else {
+                    mg.locked = true;
+                    scheduleMiniGameTimer(() => {
+                        if (!activeMiniGame || activeMiniGame.id !== 'balance') return;
+                        mg.onWin();
+                    }, 300);
+                }
+            } else if (d.current > d.target) {
+                d.current = 0;
+                const failedOut = mg.onMistake(`Too heavy! Don't go over ${d.target}!`);
+                if (!failedOut) renderBalanceMiniGame();
+            } else {
+                playTone(440 + Math.min(400, (d.current / d.target) * 350), 0.12);
+                renderBalanceMiniGame();
+            }
+        }
+
+        // --- Mini-Game 3: Holiday Light Sequence (Simon Says) ---
+        const SIMON_BULBS = [
+            { id: 0, label: 'Red', emoji: '🔴', freq: 523.25, base: 'bg-rose-900/70 border-rose-400', lit: 'bg-rose-400 border-white scale-105 ring-4 ring-rose-200' },
+            { id: 1, label: 'Gold', emoji: '🟡', freq: 659.25, base: 'bg-amber-900/70 border-amber-400', lit: 'bg-amber-300 border-white scale-105 ring-4 ring-amber-100' },
+            { id: 2, label: 'Green', emoji: '🟢', freq: 783.99, base: 'bg-emerald-900/70 border-emerald-400', lit: 'bg-emerald-400 border-white scale-105 ring-4 ring-emerald-200' },
+            { id: 3, label: 'Blue', emoji: '🔵', freq: 1046.5, base: 'bg-sky-900/70 border-sky-400', lit: 'bg-sky-400 border-white scale-105 ring-4 ring-sky-200' }
+        ];
+
+        function initSimonMiniGame() {
+            const seq = Array.from({ length: 4 }, () => Math.floor(Math.random() * 4));
+            activeMiniGame.state = {
+                round: 1,
+                totalRounds: 2,
+                fullSequence: seq,
+                targetLen: 3,
+                inputIdx: 0,
+                litBulb: -1,
+                phaseText: '👀 Watch the Christmas lights...'
+            };
+            playSimonSequence();
+        }
+
+        function renderSimonMiniGame() {
+            const mg = activeMiniGame;
+            const st = mg.state;
+            const box = document.getElementById(mg.containerId);
+            const dots = Array.from({ length: st.targetLen }, (_, i) => i < st.inputIdx ? '⭐' : '⚪').join(' ');
+            box.innerHTML = `
+                <div class="text-xs sm:text-sm font-bold text-amber-200">
+                    Round ${st.round}/${st.totalRounds} — ${st.phaseText}
+                </div>
+                <div class="text-base tracking-widest">${dots}</div>
+                <div class="grid grid-cols-2 gap-3">
+                    ${SIMON_BULBS.map(b => {
+                        const isLit = st.litBulb === b.id;
+                        return `<button onclick="tapSimonBulb(${b.id})" class="bubble-btn ${isLit ? b.lit : b.base} border-2 rounded-2xl py-4 flex flex-col items-center justify-center transition-all duration-100 shadow-lg">
+                            <span class="text-3xl sm:text-4xl">${b.emoji}</span>
+                            <span class="text-xs font-bold text-white mt-1">${b.label}</span>
+                        </button>`;
+                    }).join('')}
+                </div>
+            `;
+        }
+
+        function playSimonSequence() {
+            const mg = activeMiniGame;
+            if (!mg || mg.id !== 'simon') return;
+            clearMiniGameTimers();
+            mg.locked = true;
+            mg.state.inputIdx = 0;
+            mg.state.litBulb = -1;
+            mg.state.phaseText = '👀 Watch the lights carefully...';
+            renderSimonMiniGame();
+
+            const seq = mg.state.fullSequence.slice(0, mg.state.targetLen);
+            seq.forEach((bulbId, stepIdx) => {
+                const startMs = 420 + stepIdx * 640;
+                scheduleMiniGameTimer(() => {
+                    if (!activeMiniGame || activeMiniGame.id !== 'simon') return;
+                    mg.state.litBulb = bulbId;
+                    playTone(SIMON_BULBS[bulbId].freq, 0.28, 'triangle');
+                    renderSimonMiniGame();
+                }, startMs);
+                scheduleMiniGameTimer(() => {
+                    if (!activeMiniGame || activeMiniGame.id !== 'simon') return;
+                    mg.state.litBulb = -1;
+                    renderSimonMiniGame();
+                }, startMs + 420);
+            });
+
+            scheduleMiniGameTimer(() => {
+                if (!activeMiniGame || activeMiniGame.id !== 'simon') return;
+                mg.state.litBulb = -1;
+                mg.state.phaseText = '👆 Your turn! Tap the lights in order!';
+                mg.locked = false;
+                renderSimonMiniGame();
+            }, 420 + seq.length * 640 + 80);
+        }
+
+        function tapSimonBulb(bulbId) {
+            const mg = activeMiniGame;
+            if (!mg || mg.id !== 'simon' || mg.locked) return;
+            const expected = mg.state.fullSequence[mg.state.inputIdx];
+
+            if (bulbId === expected) {
+                playTone(SIMON_BULBS[bulbId].freq, 0.2, 'triangle');
+                mg.state.litBulb = bulbId;
+                mg.state.inputIdx++;
+                renderSimonMiniGame();
+                scheduleMiniGameTimer(() => {
+                    if (!activeMiniGame || activeMiniGame.id !== 'simon') return;
+                    mg.state.litBulb = -1;
+                    renderSimonMiniGame();
+                }, 180);
+
+                if (mg.state.inputIdx >= mg.state.targetLen) {
+                    mg.locked = true;
+                    if (mg.state.round < mg.state.totalRounds) {
+                        mg.state.phaseText = '🎉 Awesome! One more light added!';
+                        renderSimonMiniGame();
+                        scheduleMiniGameTimer(() => {
+                            if (!activeMiniGame || activeMiniGame.id !== 'simon') return;
+                            mg.state.round++;
+                            mg.state.targetLen = 4;
+                            playSimonSequence();
+                        }, 650);
+                    } else {
+                        mg.state.phaseText = '🎉 Light pattern complete!';
+                        renderSimonMiniGame();
+                        scheduleMiniGameTimer(() => {
+                            if (!activeMiniGame || activeMiniGame.id !== 'simon') return;
+                            mg.onWin();
+                        }, 360);
+                    }
+                }
+            } else {
+                mg.locked = true;
+                const failedOut = mg.onMistake('Wrong light! Watch the pattern again!');
+                if (failedOut) return;
+                scheduleMiniGameTimer(() => {
+                    if (!activeMiniGame || activeMiniGame.id !== 'simon') return;
+                    playSimonSequence();
+                }, 600);
+            }
+        }
+
+        // --- Mini-Game 4: Order the Snowballs ---
+        function makeSortRound(ascending) {
+            const nums = new Set();
+            while (nums.size < 5) {
+                nums.add(Math.floor(Math.random() * 48) + 2);
+            }
+            const shuffled = shuffleArray(Array.from(nums));
+            const ordered = shuffled.slice().sort((a, b) => ascending ? a - b : b - a);
+            return { ascending, shuffled, ordered, nextIdx: 0 };
+        }
+
+        function initSortMiniGame() {
+            activeMiniGame.state = {
+                round: 1,
+                totalRounds: 2,
+                data: makeSortRound(true)
+            };
+            renderSortMiniGame();
+        }
+
+        function renderSortMiniGame() {
+            const mg = activeMiniGame;
+            const { round, totalRounds, data } = mg.state;
+            const clearedSet = new Set(data.ordered.slice(0, data.nextIdx));
+            const dirText = data.ascending
+                ? 'Tap snowballs from SMALLEST to BIGGEST! ⬆️'
+                : 'Tap snowballs from BIGGEST to SMALLEST! ⬇️';
+            const box = document.getElementById(mg.containerId);
+            box.innerHTML = `
+                <div class="text-xs sm:text-sm font-bold text-sky-200">
+                    ❄️ Round ${round}/${totalRounds}: ${dirText}
+                </div>
+                <div class="flex flex-wrap items-center justify-center gap-2.5 pt-1">
+                    ${data.shuffled.map(num => {
+                        const done = clearedSet.has(num);
+                        const cls = done
+                            ? 'bg-emerald-600/80 border-emerald-300 text-white opacity-75'
+                            : 'bg-slate-800 hover:bg-slate-700 border-sky-300 text-white';
+                        return `<button onclick="tapSortSnowball(${num})" class="bubble-btn ${cls} border-2 rounded-full w-16 h-16 sm:w-20 sm:h-20 flex flex-col items-center justify-center font-bold text-xl sm:text-2xl shadow-lg">
+                            <span>${done ? '✅' : num}</span>
+                        </button>`;
+                    }).join('')}
+                </div>
+            `;
+        }
+
+        function tapSortSnowball(num) {
+            const mg = activeMiniGame;
+            if (!mg || mg.id !== 'sort' || mg.locked) return;
+            const d = mg.state.data;
+            if (d.ordered.slice(0, d.nextIdx).includes(num)) return;
+
+            if (num === d.ordered[d.nextIdx]) {
+                playTone(460 + d.nextIdx * 95, 0.15);
+                d.nextIdx++;
+                renderSortMiniGame();
+                if (d.nextIdx >= d.ordered.length) {
+                    mg.locked = true;
+                    if (mg.state.round < mg.state.totalRounds) {
+                        scheduleMiniGameTimer(() => {
+                            if (!activeMiniGame || activeMiniGame.id !== 'sort') return;
+                            mg.state.round++;
+                            mg.state.data = makeSortRound(false);
+                            mg.locked = false;
+                            renderSortMiniGame();
+                        }, 420);
+                    } else {
+                        scheduleMiniGameTimer(() => {
+                            if (!activeMiniGame || activeMiniGame.id !== 'sort') return;
+                            mg.onWin();
+                        }, 340);
+                    }
+                }
+            } else {
+                mg.onMistake(d.ascending ? 'Find the SMALLEST snowball left!' : 'Find the BIGGEST snowball left!');
+            }
+        }
+
+        // --- Mini-Game 5: Spot the Odd One Out ---
+        function makeOddOneOutRounds() {
+            const visualPairs = [
+                ['🎄', '🌵'], ['🎁', '📦'], ['⛄', '🐻‍❄️'], ['🍪', '🥦'],
+                ['🔔', '🎸'], ['❄️', '🔥'], ['🎅', '🤖'], ['⭐', '🌙']
+            ];
+            const vp = visualPairs[Math.floor(Math.random() * visualPairs.length)];
+            const visItems = shuffleArray([
+                { text: vp[0], odd: false }, { text: vp[0], odd: false }, { text: vp[0], odd: false },
+                { text: vp[0], odd: false }, { text: vp[0], odd: false }, { text: vp[1], odd: true }
+            ]);
+            const roundVisual = {
+                prompt: '👀 Spot the ONE picture that is different!',
+                hint: 'Look closely at each picture — one is different!',
+                cols: 'grid-cols-3',
+                items: visItems,
+                big: true
+            };
+
+            const findOddNum = Math.random() < 0.5;
+            const evens = shuffleArray([2, 4, 6, 8, 10, 12, 14, 16, 18, 20]);
+            const odds = shuffleArray([3, 5, 7, 9, 11, 13, 15, 17, 19]);
+            const numItems = shuffleArray(
+                findOddNum
+                    ? [{ text: evens[0], odd: false }, { text: evens[1], odd: false }, { text: evens[2], odd: false }, { text: odds[0], odd: true }]
+                    : [{ text: odds[0], odd: false }, { text: odds[1], odd: false }, { text: odds[2], odd: false }, { text: evens[0], odd: true }]
+            );
+            const roundNumber = {
+                prompt: findOddNum ? '🔢 Spot the ODD number! (Not divisible by 2)' : '🔢 Spot the EVEN number! (Divisible by 2)',
+                hint: findOddNum ? 'Hint: Odd numbers end in 1, 3, 5, 7, or 9!' : 'Hint: Even numbers end in 0, 2, 4, 6, or 8!',
+                cols: 'grid-cols-2',
+                items: numItems,
+                big: true
+            };
+
+            const categories = [
+                {
+                    prompt: '🍰 Which one is NOT a tasty treat?',
+                    hint: 'Three are yummy treats — tap the one you cannot eat!',
+                    same: ['🍪 Cookie', '🥧 Pie', '☕ Cocoa'],
+                    odd: '🥾 Boot'
+                },
+                {
+                    prompt: '🐾 Which one is NOT an animal?',
+                    hint: 'Three are winter animals — tap the object!',
+                    same: ['🐧 Penguin', '🦌 Reindeer', '🐻 Bear'],
+                    odd: '🛷 Sled'
+                },
+                {
+                    prompt: '🧣 Which one can you NOT wear in snow?',
+                    hint: 'Three keep you warm — tap the silly one!',
+                    same: ['🧤 Mittens', '🧣 Scarf', '🎩 Hat'],
+                    odd: '🐟 Fish'
+                },
+                {
+                    prompt: '🎄 Which one does NOT belong at Christmas?',
+                    hint: 'Three are cozy winter things — tap the beach one!',
+                    same: ['🎄 Tree', '⛄ Snowman', '🎁 Gift'],
+                    odd: '🏖️ Beach'
+                }
+            ];
+            const cat = categories[Math.floor(Math.random() * categories.length)];
+            const roundCategory = {
+                prompt: cat.prompt,
+                hint: cat.hint,
+                cols: 'grid-cols-2',
+                items: shuffleArray([
+                    ...cat.same.map(t => ({ text: t, odd: false })),
+                    { text: cat.odd, odd: true }
+                ]),
+                big: false
+            };
+
+            return shuffleArray([roundVisual, roundNumber, roundCategory]);
+        }
+
+        function initOddOneOutMiniGame() {
+            activeMiniGame.state = {
+                roundIdx: 0,
+                rounds: makeOddOneOutRounds()
+            };
+            renderOddOneOutMiniGame();
+        }
+
+        function renderOddOneOutMiniGame() {
+            const mg = activeMiniGame;
+            const r = mg.state.rounds[mg.state.roundIdx];
+            const box = document.getElementById(mg.containerId);
+            box.innerHTML = `
+                <div class="text-xs sm:text-sm font-bold text-amber-200">
+                    Round ${mg.state.roundIdx + 1}/${mg.state.rounds.length}: ${r.prompt}
+                </div>
+                <div class="grid ${r.cols} gap-2.5">
+                    ${r.items.map((item, idx) => `
+                        <button onclick="tapOddOneOut(${idx})" class="bubble-btn bg-slate-800 hover:bg-slate-700 border-2 border-amber-400/75 rounded-2xl ${r.big ? 'py-4 text-3xl sm:text-4xl' : 'py-3.5 text-base sm:text-lg'} font-bold text-white shadow-md">
+                            ${item.text}
+                        </button>
+                    `).join('')}
+                </div>
+            `;
+        }
+
+        function tapOddOneOut(idx) {
+            const mg = activeMiniGame;
+            if (!mg || mg.id !== 'odd_one_out' || mg.locked) return;
+            const r = mg.state.rounds[mg.state.roundIdx];
+            if (r.items[idx].odd) {
+                playSound('pickup');
+                if (mg.state.roundIdx + 1 < mg.state.rounds.length) {
+                    mg.state.roundIdx++;
+                    renderOddOneOutMiniGame();
+                } else {
+                    mg.locked = true;
+                    scheduleMiniGameTimer(() => {
+                        if (!activeMiniGame || activeMiniGame.id !== 'odd_one_out') return;
+                        mg.onWin();
+                    }, 220);
+                }
+            } else {
+                mg.onMistake(r.hint);
+            }
+        }
+
+        // --- Mini-Game 6: Festive Math Mix (6 Randomized Math Types!) ---
+        function makeMathMixRounds(rawEmoji) {
+            const types = shuffleArray(['count', 'add', 'sub', 'missing', 'double_half', 'sequence']).slice(0, 3);
+            return types.map(type => {
+                if (type === 'count') {
+                    const n = Math.floor(Math.random() * 8) + 5;
+                    return {
+                        prompt: `Count the ${rawEmoji} carefully:`,
+                        display: Array(n).fill(rawEmoji).join(' '),
+                        displayClass: 'text-2xl sm:text-3xl tracking-widest',
+                        answer: n,
+                        hint: 'Count each icon one by one!'
+                    };
+                } else if (type === 'add') {
+                    const a = Math.floor(Math.random() * 10) + 4;
+                    const b = Math.floor(Math.random() * 9) + 3;
+                    return {
+                        prompt: '➕ Solve the Festive Sum!',
+                        display: `${a} + ${b} = ?`,
+                        displayClass: 'text-3xl sm:text-4xl',
+                        answer: a + b,
+                        hint: 'Count up from the bigger number!'
+                    };
+                } else if (type === 'sub') {
+                    const a = Math.floor(Math.random() * 9) + 10;
+                    const b = Math.floor(Math.random() * 7) + 2;
+                    return {
+                        prompt: '➖ Solve the Cozy Subtraction!',
+                        display: `${a} − ${b} = ?`,
+                        displayClass: 'text-3xl sm:text-4xl',
+                        answer: a - b,
+                        hint: 'Try counting backward to subtract!'
+                    };
+                } else if (type === 'missing') {
+                    const a = Math.floor(Math.random() * 8) + 3;
+                    const miss = Math.floor(Math.random() * 8) + 2;
+                    return {
+                        prompt: '❓ Find the Missing Number!',
+                        display: `${a} + ? = ${a + miss}`,
+                        displayClass: 'text-3xl sm:text-4xl',
+                        answer: miss,
+                        hint: `How many more do you add to ${a} to reach ${a + miss}?`
+                    };
+                } else if (type === 'double_half') {
+                    if (Math.random() < 0.5) {
+                        const n = Math.floor(Math.random() * 8) + 3;
+                        return {
+                            prompt: '✨ Double this number!',
+                            display: `Double ${n} = ?`,
+                            displayClass: 'text-2xl sm:text-3xl',
+                            answer: n * 2,
+                            hint: `Double means ${n} + ${n}!`
+                        };
+                    } else {
+                        const half = Math.floor(Math.random() * 8) + 3;
+                        return {
+                            prompt: '✂️ Find half of this number!',
+                            display: `Half of ${half * 2} = ?`,
+                            displayClass: 'text-2xl sm:text-3xl',
+                            answer: half,
+                            hint: `Split ${half * 2} into two equal parts!`
+                        };
+                    }
+                } else {
+                    const stepOptions = [2, 3, 5, 10];
+                    const step = stepOptions[Math.floor(Math.random() * stepOptions.length)];
+                    const start = (Math.floor(Math.random() * 4) + 1) * step;
+                    return {
+                        prompt: '🌟 Complete the Number Pattern!',
+                        display: `${start}, ${start + step}, ${start + step * 2}, ?`,
+                        displayClass: 'text-2xl sm:text-3xl text-amber-300',
+                        answer: start + step * 3,
+                        hint: `Each number jumps up by ${step}!`
+                    };
+                }
+            }).map(q => ({ ...q, choices: generateMathChoices(q.answer) }));
+        }
+
+        function initMathMixMiniGame() {
+            activeMiniGame.state = {
+                roundIdx: 0,
+                rounds: makeMathMixRounds(activeMiniGame.rawEmoji)
+            };
+            renderMathMixMiniGame();
+        }
+
+        function renderMathMixMiniGame() {
+            const mg = activeMiniGame;
+            const r = mg.state.rounds[mg.state.roundIdx];
+            const box = document.getElementById(mg.containerId);
+            box.innerHTML = `
+                <div class="text-xs sm:text-sm font-bold text-amber-200">
+                    Question ${mg.state.roundIdx + 1}/${mg.state.rounds.length}: ${r.prompt}
+                </div>
+                <div class="${r.displayClass} font-bold text-white bg-slate-800/90 py-3.5 px-2 rounded-2xl border-2 border-sky-400/50 leading-relaxed">
+                    ${r.display}
+                </div>
+                <div class="grid grid-cols-3 gap-2.5">
+                    ${r.choices.map(num => `
+                        <button onclick="tapMathMixAnswer(${num})" class="bubble-btn bg-slate-800 hover:bg-slate-700 border-2 border-amber-400/80 rounded-2xl py-3.5 text-2xl sm:text-3xl font-bold text-white shadow-md">
+                            ${num}
+                        </button>
+                    `).join('')}
+                </div>
+            `;
+        }
+
+        function tapMathMixAnswer(num) {
+            const mg = activeMiniGame;
+            if (!mg || mg.id !== 'math_mix' || mg.locked) return;
+            const r = mg.state.rounds[mg.state.roundIdx];
+            if (num === r.answer) {
+                playSound('pickup');
+                if (mg.state.roundIdx + 1 < mg.state.rounds.length) {
+                    mg.state.roundIdx++;
+                    renderMathMixMiniGame();
+                } else {
+                    mg.locked = true;
+                    scheduleMiniGameTimer(() => {
+                        if (!activeMiniGame || activeMiniGame.id !== 'math_mix') return;
+                        mg.onWin();
+                    }, 220);
+                }
+            } else {
+                mg.onMistake(r.hint);
+            }
+        }
+
+        // --- Crafting Station Modal Integration ---
+        function updateCraftLives() {
+            const left = Math.max(0, MAX_CHALLENGE_MISTAKES - craftMistakes);
+            document.getElementById('craft-lives').textContent =
+                `Tries left: ${'❤️'.repeat(left)}${'💔'.repeat(craftMistakes)}`;
+        }
+
+        function handleCraftMistake(hintMsg) {
+            craftMistakes++;
+            updateCraftLives();
+            if (craftMistakes >= MAX_CHALLENGE_MISTAKES) {
+                clearMiniGameTimers();
+                activeMiniGame = null;
+                playSound('fail');
+                const c = cureStates[activeCraftModalCureIdx];
+                const st = STATIONS[c.station];
+                c.isGathered = false;
+                c.isCrafted = false;
+                activeCraftModalCureIdx = -1;
+                document.getElementById('craft-modal').classList.add('hidden');
+                clearMovementInputs();
+                heroes[activeLeader].position.set(st.x, 0, st.z + 5.2);
+                spawnRawIngredients();
+                renderCureChecklist();
+                updateMissionUI(`Oops! Go find ${c.rawEmoji} ${c.rawName} in the snowy woods again!`, c.rawEmoji);
+                showToast(`💔 3 wrong answers! You lost ${c.rawEmoji} ${c.rawName} — go get it again!`);
+                return true;
+            } else {
+                playSound('wrong');
+                const left = MAX_CHALLENGE_MISTAKES - craftMistakes;
+                showToast(`${hintMsg} (${left} ${left === 1 ? 'try' : 'tries'} left)`);
+                return false;
+            }
         }
 
         function openCraftModal(cureIdx) {
+            if (!document.getElementById('craft-modal').classList.contains('hidden')) return;
             activeCraftModalCureIdx = cureIdx;
             const c = cureStates[cureIdx];
             const st = STATIONS[c.station];
 
-            craftStep = 1;
-
-            // Step 1: Counting (5 to 12 items)
-            const countTarget = Math.floor(Math.random() * 8) + 5;
-            craftMathAnswers.step1 = countTarget;
-
-            // Step 2: Addition (sums up to 20, great for ages 6-9)
-            const a = Math.floor(Math.random() * 9) + 3;
-            const b = Math.floor(Math.random() * 9) + 2;
-            craftMathAnswers.step2 = a + b;
-
-            // Step 3: Skip-counting / number sequence (by 2s, 5s, or 10s)
-            const stepOptions = [2, 5, 10];
-            const stepBy = stepOptions[Math.floor(Math.random() * stepOptions.length)];
-            const startNum = (Math.floor(Math.random() * 4) + 1) * stepBy;
-            const seqNums = [startNum, startNum + stepBy, startNum + stepBy * 2, startNum + stepBy * 3];
-            craftMathAnswers.step3 = seqNums[3];
+            craftMistakes = 0;
+            updateCraftLives();
 
             document.getElementById('craft-station-badge').textContent = `${st.emoji} ${st.name}`;
             document.getElementById('craft-title').textContent = `Making ${c.craftedEmoji} ${c.craftedName}!`;
-            document.getElementById('craft-pick-prompt').textContent = `Count the ${c.rawEmoji} to measure the recipe:`;
-            document.getElementById('craft-count-display').textContent = Array(countTarget).fill(c.rawEmoji).join(' ');
-
-            const choicesBox = document.getElementById('craft-choices');
-            choicesBox.innerHTML = generateMathChoices(countTarget).map(num => `
-                <button onclick="answerCraftStep1(${num})" class="bubble-btn bg-slate-800 hover:bg-slate-700 border-2 border-amber-400/80 rounded-2xl py-3.5 text-2xl sm:text-3xl font-bold text-white shadow-md">
-                    ${num}
-                </button>
-            `).join('');
-
-            // Prepare Step 2 UI
-            document.getElementById('craft-meter-label').textContent = st.meterLabel;
-            document.getElementById('craft-add-question').textContent = `${a} + ${b} = ?`;
-            document.getElementById('craft-add-choices').innerHTML = generateMathChoices(a + b).map(num => `
-                <button onclick="answerCraftStep2(${num})" class="bubble-btn bg-slate-800 hover:bg-slate-700 border-2 border-sky-400/80 rounded-2xl py-3.5 text-2xl sm:text-3xl font-bold text-white shadow-md">
-                    ${num}
-                </button>
-            `).join('');
-
-            // Prepare Step 3 UI
-            document.getElementById('craft-star-label').textContent = st.starLabel;
-            document.getElementById('craft-seq-question').textContent = `${seqNums[0]}, ${seqNums[1]}, ${seqNums[2]}, ?`;
-            document.getElementById('craft-seq-choices').innerHTML = generateMathChoices(seqNums[3]).map(num => `
-                <button onclick="answerCraftStep3(${num})" class="bubble-btn bg-slate-800 hover:bg-slate-700 border-2 border-emerald-400/80 rounded-2xl py-3.5 text-2xl sm:text-3xl font-bold text-white shadow-md">
-                    ${num}
-                </button>
-            `).join('');
-
-            document.getElementById('craft-stage-1').classList.remove('hidden');
-            document.getElementById('craft-stage-2').classList.add('hidden');
-            document.getElementById('craft-stage-3').classList.add('hidden');
-            updateCraftDots();
 
             document.getElementById('craft-modal').classList.remove('hidden');
-            targetWaypoint = null;
-        }
+            clearMovementInputs();
 
-        function updateCraftDots() {
-            [1, 2, 3].forEach(n => {
-                const el = document.getElementById('craft-dot-' + n);
-                if (n <= craftStep) {
-                    el.className = 'px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-400 text-slate-950';
-                } else {
-                    el.className = 'px-2.5 py-0.5 rounded-full text-xs font-bold bg-slate-700 text-slate-300';
-                }
+            startRandomMiniGame({
+                containerId: 'craft-game-body',
+                badgeId: 'craft-game-badge',
+                accent: 'amber',
+                rawEmoji: c.rawEmoji,
+                onWin: finishCraftStar,
+                onMistake: handleCraftMistake
             });
         }
 
-        function answerCraftStep1(num) {
-            if (num === craftMathAnswers.step1) {
-                playSound('pickup');
-                craftStep = 2;
-                document.getElementById('craft-stage-1').classList.add('hidden');
-                document.getElementById('craft-stage-2').classList.remove('hidden');
-                updateCraftDots();
-            } else {
-                playSound('pop');
-                showToast('Count carefully and try again!');
-            }
-        }
-
-        function answerCraftStep2(num) {
-            if (num === craftMathAnswers.step2) {
-                playSound('pickup');
-                craftStep = 3;
-                document.getElementById('craft-stage-2').classList.add('hidden');
-                document.getElementById('craft-stage-3').classList.remove('hidden');
-                updateCraftDots();
-            } else {
-                playSound('pop');
-                showToast('Not quite—add the two numbers together!');
-            }
-        }
-
-        function answerCraftStep3(num) {
-            if (num === craftMathAnswers.step3) {
-                finishCraftStar();
-            } else {
-                playSound('pop');
-                showToast('Look at how much each number jumps by!');
-            }
-        }
-
         function finishCraftStar() {
+            if (activeCraftModalCureIdx < 0) return;
+            clearMiniGameTimers();
+            activeMiniGame = null;
             const c = cureStates[activeCraftModalCureIdx];
-            craftStep = 3;
-            updateCraftDots();
+            activeCraftModalCureIdx = -1;
             c.isCrafted = true;
             document.getElementById('craft-modal').classList.add('hidden');
+            clearMovementInputs();
             showToast(`🎉 Crafted ${c.craftedEmoji} ${c.craftedName}!`);
             playSound('fanfare');
             renderCureChecklist();
@@ -1506,86 +2252,81 @@
             }
         }
 
-        // --- Nurse Reindeer's Interactive 3-Stage Healing Math Mini-Game ---
-        function openHealingModal() {
-            const pData = PATIENTS[currentPatientIndex % PATIENTS.length];
-            healStep = 1;
-
-            // Step 1: Addition up to 20
-            const h1 = Math.floor(Math.random() * 9) + 4;
-            const h2 = Math.floor(Math.random() * 8) + 3;
-            healMathAnswers.step1 = h1 + h2;
-
-            // Step 2: Subtraction within 20
-            const s1 = Math.floor(Math.random() * 8) + 10;
-            const s2 = Math.floor(Math.random() * 7) + 2;
-            healMathAnswers.step2 = s1 - s2;
-
-            document.getElementById('heal-title').textContent = `Healing ${pData.name}!`;
-            document.getElementById('heal-q1-text').textContent = `${h1} + ${h2} = ?`;
-            document.getElementById('heal-q1-choices').innerHTML = generateMathChoices(h1 + h2).map(num => `
-                <button onclick="answerHealStep1(${num})" class="bubble-btn bg-slate-800 hover:bg-slate-700 border-2 border-rose-400/80 rounded-2xl py-3.5 text-2xl sm:text-3xl font-bold text-white shadow-md">
-                    ${num}
-                </button>
-            `).join('');
-
-            document.getElementById('heal-cure-names').textContent =
-                `Using ${cureStates.map(c => c.craftedEmoji + ' ' + c.craftedName).join(' & ')}!`;
-            document.getElementById('heal-q2-text').textContent = `${s1} - ${s2} = ?`;
-            document.getElementById('heal-q2-choices').innerHTML = generateMathChoices(s1 - s2).map(num => `
-                <button onclick="answerHealStep2(${num})" class="bubble-btn bg-slate-800 hover:bg-slate-700 border-2 border-emerald-400/80 rounded-2xl py-3.5 text-2xl sm:text-3xl font-bold text-white shadow-md">
-                    ${num}
-                </button>
-            `).join('');
-
-            document.getElementById('heal-stage-1').classList.remove('hidden');
-            document.getElementById('heal-stage-2').classList.add('hidden');
-            document.getElementById('heal-stage-3').classList.add('hidden');
-            updateHealDots();
-
-            document.getElementById('healing-modal').classList.remove('hidden');
-            targetWaypoint = null;
+        // --- Nurse Reindeer's Healing Room Modal Integration ---
+        function updateHealLives() {
+            const left = Math.max(0, MAX_CHALLENGE_MISTAKES - healMistakes);
+            document.getElementById('heal-lives').textContent =
+                `Tries left: ${'❤️'.repeat(left)}${'💔'.repeat(healMistakes)}`;
         }
 
-        function updateHealDots() {
-            [1, 2, 3].forEach(n => {
-                const el = document.getElementById('heal-dot-' + n);
-                if (n <= healStep) {
-                    el.className = 'px-2.5 py-0.5 rounded-full text-xs font-bold bg-rose-500 text-white';
-                } else {
-                    el.className = 'px-2.5 py-0.5 rounded-full text-xs font-bold bg-slate-700 text-slate-300';
-                }
+        function handleHealMistake(hintMsg) {
+            healMistakes++;
+            updateHealLives();
+            if (healMistakes >= MAX_CHALLENGE_MISTAKES) {
+                clearMiniGameTimers();
+                activeMiniGame = null;
+                playSound('fail');
+                document.getElementById('healing-modal').classList.add('hidden');
+                const lostCure = cureStates[Math.floor(Math.random() * cureStates.length)];
+                lostCure.isGathered = false;
+                lostCure.isCrafted = false;
+                missionPhase = 'gather_and_craft';
+                clearMovementInputs();
+                heroes[activeLeader].position.set(HOSPITAL_POS.x, 0, 5.8);
+                spawnRawIngredients();
+                renderCureChecklist();
+                updateMissionUI(`Oops! Go gather ${lostCure.rawEmoji} ${lostCure.rawName} again!`, lostCure.rawEmoji);
+                showToast(`💔 3 wrong answers! ${lostCure.craftedEmoji} ${lostCure.craftedName} spilled — go get ${lostCure.rawEmoji} ${lostCure.rawName} again!`);
+                return true;
+            } else {
+                playSound('wrong');
+                const left = MAX_CHALLENGE_MISTAKES - healMistakes;
+                showToast(`${hintMsg} (${left} ${left === 1 ? 'try' : 'tries'} left)`);
+                return false;
+            }
+        }
+
+        function openHealingModal() {
+            if (missionPhase !== 'return_to_heal') return;
+            if (!document.getElementById('healing-modal').classList.contains('hidden')) return;
+            const pData = PATIENTS[currentPatientIndex % PATIENTS.length];
+            healMistakes = 0;
+            updateHealLives();
+
+            document.getElementById('heal-title').textContent = `Healing ${pData.name}!`;
+            document.getElementById('heal-subtitle').textContent =
+                `Using ${cureStates.map(c => c.craftedEmoji + ' ' + c.craftedName).join(' & ')}!`;
+            document.getElementById('heal-game-body').classList.remove('hidden');
+            document.getElementById('heal-stage-3').classList.add('hidden');
+            document.getElementById('healing-modal').classList.remove('hidden');
+            clearMovementInputs();
+
+            startRandomMiniGame({
+                containerId: 'heal-game-body',
+                badgeId: 'heal-game-badge',
+                accent: 'rose',
+                rawEmoji: cureStates[0]?.craftedEmoji || '❤️',
+                onWin: () => {
+                    clearMiniGameTimers();
+                    activeMiniGame = null;
+                    playSound('pickup');
+                    document.getElementById('heal-game-body').classList.add('hidden');
+                    document.getElementById('heal-stage-3').classList.remove('hidden');
+                },
+                onMistake: handleHealMistake
             });
         }
 
-        function answerHealStep1(num) {
-            if (num === healMathAnswers.step1) {
-                playSound('pickup');
-                healStep = 2;
-                document.getElementById('heal-stage-1').classList.add('hidden');
-                document.getElementById('heal-stage-2').classList.remove('hidden');
-                updateHealDots();
-            } else {
-                playSound('pop');
-                showToast('Try counting up from the bigger number!');
-            }
-        }
-
-        function answerHealStep2(num) {
-            if (num === healMathAnswers.step2) {
-                playSound('pickup');
-                healStep = 3;
-                document.getElementById('heal-stage-2').classList.add('hidden');
-                document.getElementById('heal-stage-3').classList.remove('hidden');
-                updateHealDots();
-            } else {
-                playSound('pop');
-                showToast('Try counting backward to subtract!');
-            }
-        }
-
         function completeHealing(stickerEmoji) {
+            if (missionPhase !== 'return_to_heal') return;
+            missionPhase = 'healing_done';
             document.getElementById('healing-modal').classList.add('hidden');
+            document.getElementById('cure-checklist').classList.add('hidden');
+            clearMovementInputs();
+            if (patientMesh) {
+                scene.remove(patientMesh);
+                patientMesh = null;
+            }
             playSound('fanfare');
 
             starsEarned++;
@@ -1643,6 +2384,7 @@
             btn.addEventListener('mouseleave', end);
             btn.addEventListener('touchstart', start, { passive: false });
             btn.addEventListener('touchend', end, { passive: false });
+            btn.addEventListener('touchcancel', end, { passive: false });
         }
         bindDpadButton('pad-up', 'ArrowUp');
         bindDpadButton('pad-down', 'ArrowDown');
@@ -1919,16 +2661,19 @@
                 squadLanternLight.position.set(leader.position.x, 3.2, leader.position.z);
 
                 // Dollhouse Roof Transparency When Inside Hospital or Crafting Stations
-                const insideHospital = Math.abs(leader.position.x) < 5.4 && Math.abs(leader.position.z) < 4.5;
-                const targetOpacity = insideHospital ? 0.14 : 1.0;
-                roofMat.opacity += (targetOpacity - roofMat.opacity) * 0.15;
-                frontWallMat.opacity += (targetOpacity - frontWallMat.opacity) * 0.15;
+                const insideHospital = Math.abs(leader.position.x) < 5.8 && leader.position.z > -4.8 && leader.position.z < 5.4;
+                const targetRoofOpacity = insideHospital ? 0.0 : 1.0;
+                const targetFrontOpacity = insideHospital ? 0.14 : 1.0;
+                roofMat.opacity += (targetRoofOpacity - roofMat.opacity) * 0.2;
+                roofTrimMat.opacity += (targetRoofOpacity - roofTrimMat.opacity) * 0.2;
+                frontWallMat.opacity += (targetFrontOpacity - frontWallMat.opacity) * 0.2;
+                hospitalRoofGroup.visible = roofMat.opacity > 0.04;
 
                 Object.values(STATIONS).forEach(st => {
                     const insideSt = Math.abs(leader.position.x - st.x) < 4.8 && Math.abs(leader.position.z - st.z) < 4.1;
-                    const tOp = insideSt ? 0.14 : 1.0;
-                    if (stationRoofs[st.id]) stationRoofs[st.id].opacity += (tOp - stationRoofs[st.id].opacity) * 0.15;
-                    if (stationFronts[st.id]) stationFronts[st.id].opacity += (tOp - stationFronts[st.id].opacity) * 0.15;
+                    const tOp = insideSt ? 0.08 : 1.0;
+                    if (stationRoofs[st.id]) stationRoofs[st.id].opacity += (tOp - stationRoofs[st.id].opacity) * 0.2;
+                    if (stationFronts[st.id]) stationFronts[st.id].opacity += (tOp - stationFronts[st.id].opacity) * 0.2;
                 });
 
                 // Mission Phase Logic
@@ -2016,13 +2761,56 @@
             renderer.render(scene, camera);
         }
 
-        window.addEventListener('resize', () => {
-            camera.aspect = window.innerWidth / window.innerHeight;
+        function syncViewportSize() {
+            const vv = window.visualViewport;
+            const w = Math.max(1, Math.round(vv ? vv.width : window.innerWidth));
+            const h = Math.max(1, Math.round(vv ? vv.height : window.innerHeight));
+            document.documentElement.style.setProperty('--app-height', h + 'px');
+            document.documentElement.style.height = h + 'px';
+            document.body.style.height = h + 'px';
+            document.body.style.width = w + 'px';
+            camera.aspect = w / h;
             camera.updateProjectionMatrix();
-            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setSize(w, h, false);
+            if (window.scrollY !== 0 || window.scrollX !== 0) {
+                window.scrollTo(0, 0);
+            }
+        }
+        syncViewportSize();
+
+        // Prevent accidental double-tap zoom and pinch-zoom on mobile browsers (including iOS Safari)
+        ['gesturestart', 'gesturechange', 'gestureend'].forEach(evt => {
+            document.addEventListener(evt, (e) => e.preventDefault(), { passive: false });
         });
+        document.addEventListener('touchstart', (e) => {
+            if (e.touches.length > 1) e.preventDefault();
+        }, { passive: false });
+        document.addEventListener('touchmove', (e) => {
+            if (e.touches.length > 1) e.preventDefault();
+        }, { passive: false });
+        document.addEventListener('dblclick', (e) => {
+            e.preventDefault();
+        }, { passive: false });
+        let lastTouchEndTime = 0;
+        document.addEventListener('touchend', (e) => {
+            const now = Date.now();
+            if (now - lastTouchEndTime <= 300) {
+                if (!e.target.closest('button')) {
+                    e.preventDefault();
+                }
+            }
+            lastTouchEndTime = now;
+        }, { passive: false });
+
+        window.addEventListener('resize', syncViewportSize);
+        window.addEventListener('orientationchange', () => setTimeout(syncViewportSize, 150));
+        if (window.visualViewport) {
+            window.visualViewport.addEventListener('resize', syncViewportSize);
+            window.visualViewport.addEventListener('scroll', syncViewportSize);
+        }
 
         window.onload = () => {
+            syncViewportSize();
             requestAnimationFrame(animate);
         };
     </script>
