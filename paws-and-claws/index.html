@@ -1211,12 +1211,16 @@
 
         // State Variables & Auto-Save Configuration
         const SAVE_KEY = 'paws_claws_four_seasons_v3';
+        const SEASON_ORDER = ['winter', 'autumn', 'summer', 'spring'];
+        const LEVELS_PER_SEASON_UNLOCK = 5;
+
         let hasGameStarted = false;
         let playerAge = 7; // Default age (5 to 10)
         let difficultyAdjust = 0; // -2 (Very Gentle) to +2 (Extra Challenge)
         let starsEarned = 0;
         let zoneProgress = { winter: 0, autumn: 0, summer: 0, spring: 0 };
         let currentPatientIndex = 0;
+        let activePatientSpec = null; // { patientIndex, visitSeason, spotIndex }
         let healedPatientHistory = []; // Array of { patientIndex, season }
         let currentZoneId = 'winter';
         let missionPhase = 'find_patient'; // 'find_patient' | 'bring_to_hospital' | 'gather_and_craft' | 'return_to_heal'
@@ -1224,6 +1228,98 @@
         let cameraZoomOut = false;
         let lastAutoSaveMs = 0;
         let lastSavedAtTimestamp = 0;
+        let lastLockToastAt = 0;
+
+        // Seasonal Progression Helpers: Winter -> Autumn -> Summer -> Spring (5 levels each), then Cross-Season Mix!
+        function isSeasonUnlocked(seasonId) {
+            const idx = SEASON_ORDER.indexOf(seasonId);
+            if (idx <= 0) return true; // Winter is always unlocked!
+            for (let i = 0; i < idx; i++) {
+                if ((zoneProgress[SEASON_ORDER[i]] || 0) < LEVELS_PER_SEASON_UNLOCK) return false;
+            }
+            return true;
+        }
+
+        function getUnlockRequirementText(seasonId) {
+            const idx = SEASON_ORDER.indexOf(seasonId);
+            if (idx <= 0) return '';
+            const prevId = SEASON_ORDER[idx - 1];
+            if (!isSeasonUnlocked(prevId)) {
+                const focusId = getCurrentFocusSeason() || 'winter';
+                const fCfg = SEASONS[focusId];
+                const done = Math.min(LEVELS_PER_SEASON_UNLOCK, zoneProgress[focusId] || 0);
+                return `Finish ${fCfg.emoji} ${fCfg.name} (${done}/${LEVELS_PER_SEASON_UNLOCK}) first!`;
+            }
+            const prevCfg = SEASONS[prevId];
+            const done = Math.min(LEVELS_PER_SEASON_UNLOCK, zoneProgress[prevId] || 0);
+            const left = Math.max(0, LEVELS_PER_SEASON_UNLOCK - done);
+            return `Complete ${left} more in ${prevCfg.emoji} ${prevCfg.name} (${done}/${LEVELS_PER_SEASON_UNLOCK})`;
+        }
+
+        function areAllSeasonsCompleted() {
+            return SEASON_ORDER.every(sid => (zoneProgress[sid] || 0) >= LEVELS_PER_SEASON_UNLOCK);
+        }
+
+        function getCurrentFocusSeason() {
+            for (const sid of SEASON_ORDER) {
+                if ((zoneProgress[sid] || 0) < LEVELS_PER_SEASON_UNLOCK) return sid;
+            }
+            return null; // All 4 seasons have completed their 5 levels!
+        }
+
+        function getSeasonPatientIndices(seasonId) {
+            const list = [];
+            PATIENTS.forEach((p, i) => { if (p.season === seasonId) list.push(i); });
+            return list;
+        }
+
+        function chooseNextPatientSpec() {
+            const focusSeason = getCurrentFocusSeason();
+            if (focusSeason) {
+                // Unlock Phase: ONLY spawn native patients from the current focus season!
+                const indices = getSeasonPatientIndices(focusSeason);
+                const done = zoneProgress[focusSeason] || 0;
+                const pIdx = indices[done % indices.length];
+                return { patientIndex: pIdx, visitSeason: focusSeason, spotIndex: pIdx };
+            }
+            // All 4 Seasons Mastered (5+ levels each): Animals can now visit DIFFERENT seasons!
+            const visitSeason = SEASON_ORDER[currentPatientIndex % SEASON_ORDER.length];
+            const spotIndices = getSeasonPatientIndices(visitSeason);
+            const spotIndex = spotIndices[Math.floor(currentPatientIndex / SEASON_ORDER.length) % spotIndices.length];
+
+            // Rotate through all 24 animals while favoring cross-season visits!
+            let pIdx = (currentPatientIndex * 7 + 1) % PATIENTS.length;
+            if (PATIENTS[pIdx].season === visitSeason && currentPatientIndex % 4 !== 3) {
+                pIdx = (pIdx + 1) % PATIENTS.length;
+            }
+            return { patientIndex: pIdx, visitSeason, spotIndex };
+        }
+
+        function resolveActivePatientData(spec) {
+            const validSpec = (spec && typeof spec === 'object' && SEASONS[spec.visitSeason])
+                ? spec
+                : chooseNextPatientSpec();
+            const pIdx = Math.max(0, Number(validSpec.patientIndex) || 0) % PATIENTS.length;
+            const sIdx = Math.max(0, Number(validSpec.spotIndex) || 0) % PATIENTS.length;
+            const animal = PATIENTS[pIdx];
+            const spot = PATIENTS[sIdx];
+            const visitSeason = validSpec.visitSeason;
+            return {
+                ...animal,
+                patientIndex: pIdx,
+                homeSeason: animal.season,
+                season: visitSeason,
+                isCrossSeasonVisitor: animal.season !== visitSeason,
+                spawn: spot.spawn,
+                obstacle: spot.obstacle,
+                cures: spot.cures
+            };
+        }
+
+        function getActivePatientData() {
+            if (!activePatientSpec) activePatientSpec = chooseNextPatientSpec();
+            return resolveActivePatientData(activePatientSpec);
+        }
 
         const MAX_CHALLENGE_MISTAKES = 3;
         let cureStates = [];
@@ -1595,6 +1691,90 @@
             });
             scene.add(bridgeGroup);
         });
+
+        // 3D Locked Seasonal Barrier Gates (Block Highways/Bridges into Locked Seasons until 5 Levels Complete!)
+        const seasonLockGates = [];
+        const gatePostMat = new THREE.MeshLambertMaterial({ color: 0x991b1b });
+        const gateBarMat = new THREE.MeshLambertMaterial({ color: 0xfacc15 });
+        const gateStripeMat = new THREE.MeshLambertMaterial({ color: 0xef4444 });
+
+        function buildSeasonLockGate(x, z, rotY, targetSeason) {
+            const grp = new THREE.Group();
+            grp.position.set(x, 0, z);
+            grp.rotation.y = rotY;
+
+            [-3.8, 3.8].forEach(px => {
+                const post = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.34, 3.2, 8), gatePostMat);
+                post.position.set(px, 1.6, 0);
+                const cap = new THREE.Mesh(new THREE.SphereGeometry(0.38, 8, 8), gateBarMat);
+                cap.position.set(px, 3.25, 0);
+                grp.add(post, cap);
+            });
+
+            [1.1, 2.2].forEach(by => {
+                const bar = new THREE.Mesh(new THREE.BoxGeometry(7.8, 0.34, 0.24), gateBarMat);
+                bar.position.set(0, by, 0);
+                grp.add(bar);
+                [-2.4, 0, 2.4].forEach(sx => {
+                    const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.36, 0.28), gateStripeMat);
+                    stripe.position.set(sx, by, 0);
+                    grp.add(stripe);
+                });
+            });
+
+            const signCanvas = document.createElement('canvas');
+            signCanvas.width = 360;
+            signCanvas.height = 112;
+            const signCtx = signCanvas.getContext('2d');
+            const signTex = new THREE.CanvasTexture(signCanvas);
+            signTex.minFilter = THREE.LinearFilter;
+            const signSprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: signTex, transparent: true }));
+            signSprite.position.set(0, 4.6, 0);
+            signSprite.scale.set(7.6, 2.35, 1);
+            grp.add(signSprite);
+
+            scene.add(grp);
+            seasonLockGates.push({ group: grp, targetSeason, signCanvas, signCtx, signTex });
+        }
+
+        // Place barrier gates across every border crossing leading into Autumn, Summer, and Spring!
+        buildSeasonLockGate(0, -110, Math.PI / 2, 'autumn');  // North Bridge: Winter -> Autumn
+        buildSeasonLockGate(110, 0, 0, 'summer');             // East Highway: Autumn -> Summer
+        buildSeasonLockGate(0, 110, Math.PI / 2, 'spring');   // South Bridge: Summer -> Spring
+        buildSeasonLockGate(-110, 0, 0, 'spring');            // West Highway: Winter -> Spring
+        buildSeasonLockGate(0, 0, Math.PI / 2, 'autumn');     // Central Bridge (locked until Autumn unlocks)
+
+        function updateSeasonLockGates() {
+            seasonLockGates.forEach(gate => {
+                const unlocked = isSeasonUnlocked(gate.targetSeason);
+                gate.group.visible = !unlocked;
+                if (unlocked) return;
+
+                const sCfg = SEASONS[gate.targetSeason];
+                const ctx = gate.signCtx;
+                const w = gate.signCanvas.width;
+                const h = gate.signCanvas.height;
+                ctx.clearRect(0, 0, w, h);
+
+                ctx.fillStyle = 'rgba(15, 23, 42, 0.94)';
+                ctx.strokeStyle = '#facc15';
+                ctx.lineWidth = 6;
+                ctx.fillRect(6, 6, w - 12, h - 12);
+                ctx.strokeRect(6, 6, w - 12, h - 12);
+
+                ctx.fillStyle = '#fde047';
+                ctx.font = 'bold 24px Fredoka, sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText(`🔒 ${sCfg.emoji} ${sCfg.name.toUpperCase()} LOCKED`, w / 2, 42);
+
+                ctx.fillStyle = '#e2e8f0';
+                ctx.font = 'bold 19px Fredoka, sans-serif';
+                ctx.fillText(getUnlockRequirementText(gate.targetSeason), w / 2, 82);
+
+                gate.signTex.needsUpdate = true;
+            });
+        }
+        updateSeasonLockGates();
 
         // ❄️ WINTER LANDMARK: Slippery Frozen Skating Pond (Deep North-West — Straight-Line Ice Sliding!)
         const POND_CENTER = { x: -148, z: -146 };
@@ -3332,12 +3512,11 @@
             moonMesh.position.set(leaderPos.x - 42, 48, leaderPos.z - 62);
             moonMesh.visible = skyStarMat.opacity > 0.1;
 
-            // Strict Seasonal Visibility Culling: inside any season's village (|x|>=60, |z|>=60), ONLY that season renders!
-            // As you travel toward a border highway (within 55 units of x=0 or z=0), the next season smoothly appears ahead.
+            // Strict Seasonal Visibility Culling: locked seasons stay hidden; inside any village (|x|>=60, |z|>=60), ONLY that season renders!
             seasonGroups.winter.visible = (zone === 'winter') || (leaderPos.x < 55 && leaderPos.z < 55);
-            seasonGroups.autumn.visible = (zone === 'autumn') || (leaderPos.x > -55 && leaderPos.z < 55);
-            seasonGroups.summer.visible = (zone === 'summer') || (leaderPos.x > -55 && leaderPos.z > -55);
-            seasonGroups.spring.visible = (zone === 'spring') || (leaderPos.x < 55 && leaderPos.z > -55);
+            seasonGroups.autumn.visible = isSeasonUnlocked('autumn') && ((zone === 'autumn') || (leaderPos.x > -55 && leaderPos.z < 55));
+            seasonGroups.summer.visible = isSeasonUnlocked('summer') && ((zone === 'summer') || (leaderPos.x > -55 && leaderPos.z > -55));
+            seasonGroups.spring.visible = isSeasonUnlocked('spring') && ((zone === 'spring') || (leaderPos.x < 55 && leaderPos.z > -55));
 
             // Reuse ONE lightweight particle pool for Snow (Winter), Falling Leaves (Autumn), Sun-Motes (Summer), and Rain (Spring)!
             const posAttr = weatherSystem.geometry.attributes.position;
@@ -3398,7 +3577,7 @@
         let obstacles = [];
 
         function getActivePatientSeason() {
-            const pData = PATIENTS[currentPatientIndex % PATIENTS.length];
+            const pData = getActivePatientData();
             return SEASONS[pData.season] || SEASONS.winter;
         }
 
@@ -3420,9 +3599,12 @@
             obstacles = [];
         }
 
-        function spawnCurrentPatient() {
+        function spawnCurrentPatient(keepExistingSpec = false) {
             clearMissionEntities();
-            const pData = PATIENTS[currentPatientIndex % PATIENTS.length];
+            if (!keepExistingSpec || !activePatientSpec) {
+                activePatientSpec = chooseNextPatientSpec();
+            }
+            const pData = getActivePatientData();
             missionPhase = 'find_patient';
 
             patientMesh = createAnimalMesh(pData.type, pData.color, pData.bellyColor, 0.9, false);
@@ -3447,7 +3629,8 @@
 
             document.getElementById('cure-checklist').classList.add('hidden');
             const pSeason = getActivePatientSeason();
-            updateMissionUI(`Find ${pData.name} (${pData.ailment}) in the ${pSeason.emoji} ${pSeason.name} Zone!`, pSeason.emoji);
+            const visitVerb = pData.isCrossSeasonVisitor ? 'visiting' : 'in';
+            updateMissionUI(`Find ${pData.name} (${pData.ailment}) ${visitVerb} the ${pSeason.emoji} ${pSeason.name} Zone!`, pSeason.emoji);
         }
 
         function renderCureChecklist() {
@@ -3525,6 +3708,7 @@
                         spring: zoneProgress.spring || 0
                     },
                     currentPatientIndex,
+                    activePatientSpec: activePatientSpec ? { ...activePatientSpec } : null,
                     missionPhase: missionPhase === 'healing_done' ? 'find_patient' : missionPhase,
                     activeLeader,
                     cameraZoomOut,
@@ -3610,14 +3794,22 @@
             }
 
             currentPatientIndex = Math.max(0, Number(data.currentPatientIndex) || 0);
+            activePatientSpec = (data.activePatientSpec && typeof data.activePatientSpec === 'object' && SEASONS[data.activePatientSpec.visitSeason] && isSeasonUnlocked(data.activePatientSpec.visitSeason))
+                ? {
+                    patientIndex: Math.max(0, Number(data.activePatientSpec.patientIndex) || 0),
+                    visitSeason: data.activePatientSpec.visitSeason,
+                    spotIndex: Math.max(0, Number(data.activePatientSpec.spotIndex) || 0)
+                }
+                : null;
             cameraZoomOut = !!data.cameraZoomOut;
             document.getElementById('zoom-label').textContent = cameraZoomOut ? 'Close' : 'Wide';
 
             const savedLeader = ['dog', 'bear', 'cat'].includes(data.activeLeader) ? data.activeLeader : 'dog';
             selectLeader(savedLeader, true);
 
-            // Rebuild all 4 Seasonal Multi-Story Hospitals (capped at 4F per zone)
+            // Rebuild all 4 Seasonal Multi-Story Hospitals & Lock Gates!
             updateHospitalVisuals(null, false);
+            updateSeasonLockGates();
 
             // Restore healed Playpen friends across all 4 zones
             if (Array.isArray(data.healedPatientHistory)) {
@@ -3649,7 +3841,7 @@
                 });
             }
 
-            // Restore Squad position cleanly (clamped & away from river water)
+            // Restore Squad position cleanly (clamped, away from river water, and inside an unlocked season!)
             let sx = -110, sz = -98;
             if (data.leaderPos && typeof data.leaderPos.x === 'number' && typeof data.leaderPos.z === 'number') {
                 sx = Math.max(-WORLD_LIMIT + 2, Math.min(WORLD_LIMIT - 2, data.leaderPos.x));
@@ -3657,6 +3849,10 @@
                 const nearWater = Math.abs(sx - RIVER_X) < 2.6;
                 const onBridge = BRIDGES_Z.some(bz => Math.abs(sz - bz) < (bz === 0 ? 5.0 : 3.6));
                 if (nearWater && !onBridge) sx = sx < RIVER_X ? RIVER_X - 4.5 : RIVER_X + 4.5;
+                if (!isSeasonUnlocked(getSeasonAt(sx, sz))) {
+                    sx = -110;
+                    sz = -98;
+                }
             }
             heroes[activeLeader].position.set(sx, 0, sz);
             ['dog', 'bear', 'cat'].filter(id => id !== activeLeader).forEach((fid, idx) => {
@@ -3667,8 +3863,8 @@
             updateCurrentZoneHUD();
 
             // Spawn current patient & restore exact mission phase + cure progress
-            spawnCurrentPatient();
-            const pData = PATIENTS[currentPatientIndex % PATIENTS.length];
+            spawnCurrentPatient(!!activePatientSpec);
+            const pData = getActivePatientData();
             const pSeason = getActivePatientSeason();
             const h = pSeason.hospital;
             if (data.obstacleCleared) {
@@ -3790,11 +3986,13 @@
             starsEarned = 0;
             zoneProgress = { winter: 0, autumn: 0, summer: 0, spring: 0 };
             currentPatientIndex = 0;
+            activePatientSpec = null;
             healedPatientHistory = [];
             currentZoneId = 'winter';
             lastSavedAtTimestamp = 0;
             document.getElementById('star-count').textContent = '0';
             updateHospitalVisuals(null, false);
+            updateSeasonLockGates();
             rebuildPlaypenFromHistory();
 
             // Reset Crop Fields to fresh Level 1 state
@@ -5116,7 +5314,7 @@
         function openHealingModal() {
             if (missionPhase !== 'return_to_heal') return;
             if (!document.getElementById('healing-modal').classList.contains('hidden')) return;
-            const pData = PATIENTS[currentPatientIndex % PATIENTS.length];
+            const pData = getActivePatientData();
             healMistakes = 0;
             updateHealLives();
 
@@ -5156,10 +5354,14 @@
             }
             playSound('fanfare');
 
-            const pIdx = currentPatientIndex % PATIENTS.length;
-            const pData = PATIENTS[pIdx];
+            const pData = getActivePatientData();
+            const pIdx = pData.patientIndex;
             const seasonId = SEASONS[pData.season] ? pData.season : 'winter';
             const seasonCfg = SEASONS[seasonId];
+
+            const prevUnlocked = {};
+            SEASON_ORDER.forEach(sid => { prevUnlocked[sid] = isSeasonUnlocked(sid); });
+            const wasAllCompleted = areAllSeasonsCompleted();
 
             starsEarned++;
             zoneProgress[seasonId] = (zoneProgress[seasonId] || 0) + 1;
@@ -5169,7 +5371,12 @@
             const hr = hospitalsRuntime[seasonId];
             const prevStories = hr ? hr.builtExtraStories : 0;
             updateHospitalVisuals(seasonId, true);
+            updateSeasonLockGates();
             const justExpanded = hr ? (hr.builtExtraStories > prevStories) : false;
+
+            // Check if this rescue just unlocked the NEXT season or completed all 4 seasons!
+            const newlyUnlockedSeason = SEASON_ORDER.find(sid => !prevUnlocked[sid] && isSeasonUnlocked(sid));
+            const justMasteredAll = !wasAllCompleted && areAllSeasonsCompleted();
 
             // Move Healed Patient into THAT Zone's Recovery Playpen!
             healedPatientHistory.push({ patientIndex: pIdx, season: seasonId });
@@ -5187,16 +5394,22 @@
             seasonGroups[seasonId].add(healedCopy);
             arr.push({ mesh: healedCopy, phase: idx * 0.9 });
 
-            if (!justExpanded) {
+            if (newlyUnlockedSeason) {
+                const nextCfg = SEASONS[newlyUnlockedSeason];
+                showToast(`🎉🔓 ${nextCfg.emoji} ${nextCfg.name.toUpperCase()} UNLOCKED! ${seasonCfg.name} Hospital is now 2F — head to ${nextCfg.name}!`);
+            } else if (justMasteredAll) {
+                showToast(`🌍✨ ALL 4 SEASONS COMPLETED! Animals from every season can now visit ANY zone!`);
+            } else if (!justExpanded) {
                 const { totalFloors } = getZoneHospitalStories(seasonId);
                 showToast(`${stickerEmoji} ${pData.name} is healed in ${seasonCfg.emoji} ${seasonCfg.name}! (${zoneProgress[seasonId]}★ • ${totalFloors}F)`);
             }
 
             currentPatientIndex++;
+            activePatientSpec = null;
             updateDifficultyUI();
             saveGameState();
             setTimeout(() => {
-                spawnCurrentPatient();
+                spawnCurrentPatient(false);
                 saveGameState();
             }, 900);
         }
@@ -5451,8 +5664,8 @@
                 });
             }
 
-            // Landmarks (filtered to active zone when in Zone Mode!)
-            const showZone = (sid) => minimapMode === 'world' || sid === activeZone;
+            // Landmarks & Icons (only shown for unlocked zones!)
+            const showZone = (sid) => isSeasonUnlocked(sid) && (minimapMode === 'world' || sid === activeZone);
             if (showZone('winter')) {
                 const pondX = toX(POND_CENTER.x), pondY = toY(POND_CENTER.z);
                 mCtx.fillStyle = 'rgba(56, 189, 248, 0.45)';
@@ -5532,28 +5745,56 @@
                 );
             });
 
-            // In Zone Mode, draw friendly Neighbor Highway Exit Badges (e.g. ➡️ 🎃, ⬇️ 🌧️)
+            // In World Mode, dim Locked Seasonal Quadrants with crisp 🔒 progress badges!
+            if (minimapMode === 'world') {
+                const cx = toX(0), cy = toY(0);
+                const quadRects = {
+                    winter: [0, 0, cx, cy],
+                    autumn: [cx, 0, w - cx, cy],
+                    summer: [cx, cy, w - cx, h - cy],
+                    spring: [0, cy, cx, h - cy]
+                };
+                SEASON_ORDER.forEach(sid => {
+                    if (isSeasonUnlocked(sid)) return;
+                    const [rx, ry, rw, rh] = quadRects[sid];
+                    mCtx.fillStyle = 'rgba(2, 6, 23, 0.68)';
+                    mCtx.fillRect(rx, ry, rw, rh);
+                    const prevId = SEASON_ORDER[SEASON_ORDER.indexOf(sid) - 1];
+                    const done = Math.min(LEVELS_PER_SEASON_UNLOCK, zoneProgress[prevId] || 0);
+                    mCtx.fillStyle = '#fde047';
+                    mCtx.font = 'bold 15px sans-serif';
+                    mCtx.textAlign = 'center';
+                    mCtx.textBaseline = 'middle';
+                    mCtx.fillText(`🔒${SEASONS[sid].emoji}`, rx + rw / 2, ry + rh / 2 - 7);
+                    mCtx.fillStyle = '#cbd5e1';
+                    mCtx.font = 'bold 10px sans-serif';
+                    mCtx.fillText(`${done}/${LEVELS_PER_SEASON_UNLOCK}`, rx + rw / 2, ry + rh / 2 + 10);
+                });
+            }
+
+            // In Zone Mode, draw friendly Neighbor Highway Exit Badges (shows 🔒 when neighbor is locked!)
             if (minimapMode === 'zone') {
                 const exits = {
-                    winter: [{ x: w - 16, y: toY(-110), label: '🎃→', to: 'autumn' }, { x: toX(-110), y: h - 14, label: '↓🌧️', to: 'spring' }],
-                    autumn: [{ x: 18, y: toY(-110), label: '←❄️', to: 'winter' }, { x: toX(110), y: h - 14, label: '↓☀️', to: 'summer' }],
-                    summer: [{ x: 18, y: toY(110), label: '←🌧️', to: 'spring' }, { x: toX(110), y: 14, label: '↑🎃', to: 'autumn' }],
-                    spring: [{ x: w - 16, y: toY(110), label: '☀️→', to: 'summer' }, { x: toX(-110), y: 14, label: '↑❄️', to: 'winter' }]
+                    winter: [{ x: w - 18, y: toY(-110), label: '🎃→', lockedLabel: '🔒🎃', to: 'autumn' }, { x: toX(-110), y: h - 14, label: '↓🌧️', lockedLabel: '🔒🌧️', to: 'spring' }],
+                    autumn: [{ x: 18, y: toY(-110), label: '←❄️', lockedLabel: '🔒❄️', to: 'winter' }, { x: toX(110), y: h - 14, label: '↓☀️', lockedLabel: '🔒☀️', to: 'summer' }],
+                    summer: [{ x: 18, y: toY(110), label: '←🌧️', lockedLabel: '🔒🌧️', to: 'spring' }, { x: toX(110), y: 14, label: '↑🎃', lockedLabel: '🔒🎃', to: 'autumn' }],
+                    spring: [{ x: w - 18, y: toY(110), label: '☀️→', lockedLabel: '🔒☀️', to: 'summer' }, { x: toX(-110), y: 14, label: '↑❄️', lockedLabel: '🔒❄️', to: 'winter' }]
                 }[activeZone];
                 exits.forEach(ex => {
-                    mCtx.fillStyle = 'rgba(15, 23, 42, 0.85)';
-                    mCtx.strokeStyle = '#94a3b8';
+                    const unlocked = isSeasonUnlocked(ex.to);
+                    mCtx.fillStyle = unlocked ? 'rgba(15, 23, 42, 0.88)' : 'rgba(15, 23, 42, 0.72)';
+                    mCtx.strokeStyle = unlocked ? '#38bdf8' : '#f59e0b';
                     mCtx.lineWidth = 1.2;
                     mCtx.beginPath();
-                    if (mCtx.roundRect) mCtx.roundRect(ex.x - 14, ex.y - 9, 28, 18, 5);
-                    else mCtx.rect(ex.x - 14, ex.y - 9, 28, 18);
+                    if (mCtx.roundRect) mCtx.roundRect(ex.x - 16, ex.y - 9, 32, 18, 5);
+                    else mCtx.rect(ex.x - 16, ex.y - 9, 32, 18);
                     mCtx.fill();
                     mCtx.stroke();
-                    mCtx.fillStyle = '#f8fafc';
+                    mCtx.fillStyle = unlocked ? '#f8fafc' : '#fde047';
                     mCtx.font = 'bold 10px sans-serif';
                     mCtx.textAlign = 'center';
                     mCtx.textBaseline = 'middle';
-                    mCtx.fillText(ex.label, ex.x, ex.y + 0.5);
+                    mCtx.fillText(unlocked ? ex.label : ex.lockedLabel, ex.x, ex.y + 0.5);
                 });
             }
 
@@ -5778,6 +6019,18 @@
                         blocked = true;
                     }
 
+                    // Block crossing into a Locked Seasonal Zone until 5 levels are completed in the previous season!
+                    const nextZone = getSeasonAt(nextX, nextZ);
+                    if (!isSeasonUnlocked(nextZone)) {
+                        blocked = true;
+                        targetWaypoint = null;
+                        if (nowMs - lastLockToastAt > 2200) {
+                            lastLockToastAt = nowMs;
+                            const lockedCfg = SEASONS[nextZone];
+                            showToast(`🔒 ${lockedCfg.emoji} ${lockedCfg.name} is locked! ${getUnlockRequirementText(nextZone)}!`);
+                        }
+                    }
+
                     if (!blocked) {
                         const willBeOnPond = Math.hypot(nextX - POND_CENTER.x, nextZ - POND_CENTER.z) < POND_RADIUS;
                         if (!onPondNow && willBeOnPond && !iceSlideDir) {
@@ -5849,7 +6102,7 @@
                 });
 
                 // Mission Phase Logic
-                const pData = PATIENTS[currentPatientIndex % PATIENTS.length];
+                const pData = getActivePatientData();
                 const pSeason = getActivePatientSeason();
                 const targetHosp = pSeason.hospital;
 
