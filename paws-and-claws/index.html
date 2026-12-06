@@ -46,6 +46,10 @@
             -webkit-user-select: none;
             user-select: none;
             -webkit-touch-callout: none;
+            cursor: pointer;
+        }
+        button > * {
+            pointer-events: none;
         }
         #dpad-container, #dpad-container button {
             touch-action: none;
@@ -55,13 +59,9 @@
             overscroll-behavior: contain;
             -webkit-overflow-scrolling: touch;
         }
-        .hud-top-left {
+        .hud-top {
             top: max(0.5rem, env(safe-area-inset-top));
             left: max(0.5rem, env(safe-area-inset-left));
-            right: max(0.5rem, env(safe-area-inset-right));
-        }
-        .hud-top-right {
-            top: max(0.5rem, env(safe-area-inset-top));
             right: max(0.5rem, env(safe-area-inset-right));
         }
         .hud-bottom {
@@ -70,19 +70,19 @@
             right: max(0.5rem, env(safe-area-inset-right));
         }
         #minimap-canvas {
-            width: 96px;
-            height: 96px;
+            width: 108px;
+            height: 108px;
         }
         @media (min-width: 640px) {
             #minimap-canvas {
-                width: 152px;
-                height: 152px;
+                width: 168px;
+                height: 168px;
             }
         }
         @media (max-height: 500px) {
             #minimap-canvas {
-                width: 78px;
-                height: 78px;
+                width: 84px;
+                height: 84px;
             }
             .landscape-compact-hide {
                 display: none !important;
@@ -92,11 +92,11 @@
             transition: transform 0.12s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.12s ease;
         }
         .bubble-btn:active {
-            transform: translateY(3px) scale(0.96);
+            transform: scale(0.96);
         }
         @keyframes pulseGlow {
-            0%, 100% { transform: scale(1); }
-            50% { transform: scale(1.06); }
+            0%, 100% { box-shadow: 0 0 0 0 rgba(251, 191, 36, 0.55), 0 12px 24px rgba(0, 0, 0, 0.35); }
+            50% { box-shadow: 0 0 0 8px rgba(251, 191, 36, 0), 0 12px 28px rgba(0, 0, 0, 0.45); }
         }
         .animate-pulse-glow {
             animation: pulseGlow 1.8s infinite ease-in-out;
@@ -124,60 +124,62 @@
     <!-- 3D Game Canvas Container -->
     <div id="canvas-container" class="absolute inset-0 w-full h-full"></div>
 
-    <!-- Top-Left & Top-Center HUD -->
-    <div class="hud-top-left absolute flex flex-wrap items-start justify-between gap-1.5 sm:gap-2 pointer-events-none z-10 pr-[118px] sm:pr-52">
-        <!-- Star Counter & Hospital Level -->
-        <div class="flex flex-wrap items-center gap-1.5 sm:gap-2 pointer-events-auto">
-            <div class="bg-slate-900/90 backdrop-blur-md border-2 border-amber-400 rounded-xl sm:rounded-2xl px-2.5 py-1 sm:px-3.5 sm:py-2 shadow-lg flex items-center gap-1.5 sm:gap-2">
-                <span class="text-lg sm:text-2xl">⭐</span>
-                <div>
-                    <div class="text-[9px] sm:text-[10px] font-bold uppercase tracking-wider text-amber-300 leading-none">Stars</div>
-                    <div id="star-count" class="text-base sm:text-xl font-bold text-white leading-tight">0</div>
+    <!-- Top HUD Row: Stats + Mission List (Left) & Village Minimap (Right) — Flex siblings so they NEVER overlap -->
+    <div class="hud-top absolute flex items-start justify-between gap-2 pointer-events-none z-10">
+        <!-- Left Column: Stars, Hospital Level & Mission Banner -->
+        <div class="flex-1 min-w-0 flex flex-col items-start gap-1.5 sm:gap-2 max-w-md">
+            <!-- Star Counter & Hospital Level -->
+            <div class="flex flex-wrap items-center gap-1.5 sm:gap-2 pointer-events-auto">
+                <div class="bg-slate-900/90 backdrop-blur-md border-2 border-amber-400 rounded-xl sm:rounded-2xl px-2.5 py-1 sm:px-3.5 sm:py-1.5 shadow-lg flex items-center gap-1.5 sm:gap-2">
+                    <span class="text-base sm:text-2xl">⭐</span>
+                    <div>
+                        <div class="text-[9px] sm:text-[10px] font-bold uppercase tracking-wider text-amber-300 leading-none">Stars</div>
+                        <div id="star-count" class="text-sm sm:text-xl font-bold text-white leading-tight">0</div>
+                    </div>
                 </div>
-            </div>
 
-            <div class="bg-slate-900/90 backdrop-blur-md border-2 border-emerald-400 rounded-2xl px-3 py-2 shadow-lg hidden md:flex items-center gap-2">
-                <span class="text-xl">🏥</span>
-                <div>
-                    <div class="text-[10px] font-bold uppercase tracking-wider text-emerald-300 leading-none">Hospital Level</div>
-                    <div id="hospital-level-text" class="text-xs sm:text-sm font-bold text-white leading-tight">Lvl 1 Cozy Clinic</div>
-                </div>
-            </div>
-        </div>
-
-        <!-- Current Mission Banner & Multi-Step Cure Checklist -->
-        <div class="bg-slate-900/90 backdrop-blur-md border-2 border-rose-400 rounded-xl sm:rounded-2xl px-2.5 py-1.5 sm:px-4 sm:py-2.5 shadow-lg flex-1 min-w-[140px] max-w-md pointer-events-auto">
-            <div class="flex items-center gap-2 sm:gap-3">
-                <span id="mission-icon" class="text-xl sm:text-3xl shrink-0">🎄</span>
-                <div class="flex-1 min-w-0">
-                    <div class="text-[9px] sm:text-[10px] font-bold uppercase tracking-wider text-rose-300 leading-tight">Rescue Mission</div>
-                    <div id="mission-text" class="text-[11px] sm:text-sm font-bold text-white leading-snug">
-                        Follow your lantern & the map to find the chilly patient!
+                <div class="bg-slate-900/90 backdrop-blur-md border-2 border-emerald-400 rounded-xl sm:rounded-2xl px-2.5 py-1 sm:px-3 sm:py-1.5 shadow-lg flex items-center gap-1.5 sm:gap-2">
+                    <span class="text-base sm:text-xl">🏥</span>
+                    <div>
+                        <div class="text-[9px] sm:text-[10px] font-bold uppercase tracking-wider text-emerald-300 leading-none">Hospital</div>
+                        <div id="hospital-level-text" class="text-[11px] sm:text-sm font-bold text-white leading-tight">Lvl 1 • 1F</div>
                     </div>
                 </div>
             </div>
 
-            <!-- Multi-Step Cure Checklist (Shown when Nurse Reindeer diagnoses a patient) -->
-            <div id="cure-checklist" class="hidden mt-1.5 sm:mt-2 pt-1.5 sm:pt-2 border-t border-slate-700/80 grid grid-cols-1 gap-1 sm:gap-1.5"></div>
-        </div>
-    </div>
+            <!-- Current Mission Banner & Multi-Step Cure Checklist -->
+            <div class="bg-slate-900/90 backdrop-blur-md border-2 border-rose-400 rounded-xl sm:rounded-2xl px-2.5 py-1.5 sm:px-3.5 sm:py-2 shadow-lg w-full pointer-events-auto">
+                <div class="flex items-center gap-2 sm:gap-2.5">
+                    <span id="mission-icon" class="text-xl sm:text-2xl shrink-0">🎄</span>
+                    <div class="flex-1 min-w-0">
+                        <div class="text-[9px] sm:text-[10px] font-bold uppercase tracking-wider text-rose-300 leading-tight">Rescue Mission</div>
+                        <div id="mission-text" class="text-[11px] sm:text-sm font-bold text-white leading-snug">
+                            Follow your lantern & the map to find the chilly patient!
+                        </div>
+                    </div>
+                </div>
 
-    <!-- Top-Right Live Woodland & Village Minimap -->
-    <div class="hud-top-right absolute pointer-events-auto z-10 flex flex-col items-end gap-1">
-        <div class="bg-slate-900/90 backdrop-blur-md border-2 border-sky-400 rounded-xl sm:rounded-2xl p-1 sm:p-1.5 shadow-xl">
-            <div class="flex items-center justify-between gap-1 px-1 pb-1">
-                <span class="text-[9px] sm:text-[10px] font-bold uppercase tracking-wider text-sky-300">Map</span>
-                <button onclick="toggleCameraZoom()" class="text-[9px] sm:text-[10px] font-bold bg-sky-500/20 hover:bg-sky-500/40 text-sky-200 px-1.5 py-0.5 rounded-md border border-sky-400/50">
-                    🔭 <span id="zoom-label">Zoom</span>
-                </button>
+                <!-- Multi-Step Cure Checklist (Shown when Nurse Reindeer diagnoses a patient) -->
+                <div id="cure-checklist" class="hidden mt-1.5 sm:mt-2 pt-1.5 sm:pt-2 border-t border-slate-700/80 grid grid-cols-1 gap-1 sm:gap-1.5"></div>
             </div>
-            <canvas id="minimap-canvas" width="152" height="152" class="rounded-lg sm:rounded-xl bg-slate-950 border border-slate-700 block"></canvas>
-            <div class="landscape-compact-hide hidden sm:flex flex-wrap items-center justify-center gap-1.5 pt-1 text-[9px] font-bold text-slate-300">
-                <span>🏥Clinic</span>
-                <span>🥧Bake</span>
-                <span>🏭Fact</span>
-                <span>✉️Post</span>
-                <span>☕Cafe</span>
+        </div>
+
+        <!-- Right Column: Live Woodland & Village Minimap -->
+        <div class="shrink-0 pointer-events-auto flex flex-col items-end">
+            <div class="bg-slate-900/90 backdrop-blur-md border-2 border-sky-400 rounded-xl sm:rounded-2xl p-1 sm:p-1.5 shadow-xl">
+                <div class="flex items-center justify-between gap-1 px-1 pb-1">
+                    <span class="text-[9px] sm:text-[10px] font-bold uppercase tracking-wider text-sky-300">Village Map</span>
+                    <button onclick="toggleCameraZoom()" class="text-[9px] sm:text-[10px] font-bold bg-sky-500/20 hover:bg-sky-500/40 text-sky-200 px-1.5 py-0.5 rounded-md border border-sky-400/50">
+                        🔭 <span id="zoom-label">Zoom</span>
+                    </button>
+                </div>
+                <canvas id="minimap-canvas" width="200" height="200" class="rounded-lg sm:rounded-xl bg-slate-950 border border-slate-700 block"></canvas>
+                <div class="landscape-compact-hide flex flex-wrap items-center justify-center gap-x-1.5 gap-y-0.5 pt-1 text-[8px] sm:text-[9px] font-bold text-slate-300 max-w-[108px] sm:max-w-[168px]">
+                    <span>🏥Clinic</span>
+                    <span>🍒🌾🌿🍊Crops</span>
+                    <span>❄️Ice</span>
+                    <span>🔵You</span>
+                </div>
             </div>
         </div>
     </div>
@@ -185,6 +187,14 @@
     <!-- Toast / Helper Speech Bubble -->
     <div id="toast-box" class="hidden absolute top-4 sm:top-6 left-1/2 -translate-x-1/2 bg-rose-600 border-2 sm:border-4 border-amber-300 text-white px-4 sm:px-5 py-2 sm:py-2.5 rounded-2xl sm:rounded-full shadow-2xl text-xs sm:text-base font-bold z-50 pointer-events-none max-w-[90vw] text-center whitespace-normal leading-snug">
         🐾 Woof! Scent trail activated!
+    </div>
+
+    <!-- Crop Field Speed-Up Prompt (Shown when standing near a growing crop field) -->
+    <div id="crop-speedup-bar" class="hidden absolute bottom-[132px] sm:bottom-[168px] left-1/2 -translate-x-1/2 z-20 pointer-events-auto max-w-[92vw]">
+        <button id="crop-speedup-btn" onclick="openNearbyCropSpeedUp()" class="bubble-btn animate-pulse-glow bg-gradient-to-r from-emerald-600 via-teal-500 to-sky-500 text-white font-bold px-4 py-2 sm:px-5 sm:py-2.5 rounded-2xl border-2 sm:border-4 border-emerald-200 shadow-2xl flex items-center gap-2 text-xs sm:text-base whitespace-nowrap">
+            <span>⚡</span>
+            <span id="crop-speedup-label">Speed Up Crop! (4:30)</span>
+        </button>
     </div>
 
     <!-- Bottom Controls: Squad Selector, Special Powers & On-Screen D-Pad -->
@@ -277,20 +287,56 @@
         </div>
     </div>
 
+    <!-- Crop Speed-Up Mini-Game Modal -->
+    <div id="speedup-modal" class="hidden absolute inset-0 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 z-30">
+        <div class="modal-scroll bg-slate-900 border-4 border-emerald-400 rounded-3xl max-w-md w-full max-h-[calc(100%-1rem)] overflow-y-auto p-4 sm:p-6 shadow-2xl text-center">
+            <div class="flex flex-wrap items-center justify-center gap-1.5 mb-1.5">
+                <div id="speedup-field-badge" class="inline-block bg-emerald-500/20 border border-emerald-400 text-emerald-300 text-xs font-bold px-3 py-0.5 rounded-full">
+                    🌱 Crop Speed-Up
+                </div>
+                <div id="speedup-game-badge" class="inline-block bg-sky-500/20 border border-sky-400 text-sky-200 text-xs font-bold px-3 py-0.5 rounded-full">
+                    🎲 Mini-Game
+                </div>
+            </div>
+            <h2 id="speedup-title" class="text-xl sm:text-2xl font-bold text-white mb-0.5">Boost Crop Growth!</h2>
+            <p id="speedup-subtitle" class="text-xs sm:text-sm text-emerald-200 mb-2">Win to speed up the field timer!</p>
+            <div id="speedup-lives" class="text-xs sm:text-sm font-bold text-rose-300 mb-3">Tries left: ❤️❤️❤️</div>
+            <div id="speedup-game-body" class="space-y-3"></div>
+            <button onclick="closeSpeedUpModal()" class="bubble-btn mt-3 text-xs font-bold text-slate-300 bg-slate-800 hover:bg-slate-700 border border-slate-600 px-3.5 py-1.5 rounded-xl">
+                Leave Field
+            </button>
+        </div>
+    </div>
+
     <!-- Welcome Overlay -->
     <div id="welcome-modal" class="absolute inset-0 bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-3 sm:p-4 z-40">
-        <div class="modal-scroll bg-slate-900 border-4 border-red-500 rounded-3xl max-w-lg w-full max-h-[calc(100%-1rem)] overflow-y-auto p-4 sm:p-8 shadow-2xl text-center">
+        <div class="modal-scroll bg-slate-900 border-4 border-red-500 rounded-3xl max-w-lg w-full max-h-[calc(100%-1rem)] overflow-y-auto p-4 sm:p-7 shadow-2xl text-center">
             <div class="flex justify-center gap-2 text-3xl sm:text-5xl mb-1.5 sm:mb-2">
                 <span>🐶</span><span>🐻</span><span>🐱</span><span>🦌</span>
             </div>
-            <h1 class="text-xl sm:text-3xl font-bold text-white mb-1.5 sm:mb-2">Paws & Claws: Christmas Hospital</h1>
-            <p class="text-slate-300 text-xs sm:text-base mb-3 sm:mb-5 leading-relaxed">
-                Explore the snowy Christmas village by lantern light! Rescue chilly animals, check in with <strong class="text-rose-400">Nurse Reindeer</strong> inside the clinic, and visit the <strong class="text-amber-300">Bakery</strong>, <strong class="text-sky-300">Factory</strong>, <strong class="text-red-400">Post Office</strong>, &amp; <strong class="text-orange-300">Cocoa Cafe</strong>!
+            <h1 class="text-xl sm:text-3xl font-bold text-white mb-1">Paws & Claws: Christmas Hospital</h1>
+            <p class="text-slate-300 text-xs sm:text-sm mb-3 leading-relaxed">
+                Rescue chilly animals, harvest growing <strong class="text-emerald-300">Christmas Crops</strong>, craft cures at the village shops, and grow your <strong class="text-rose-400">Hospital</strong> taller every 5 levels!
             </p>
-            <div class="bg-slate-800/90 rounded-2xl p-3 sm:p-3.5 text-left text-xs sm:text-sm text-slate-200 space-y-1.5 mb-4 sm:mb-5 border border-slate-700">
-                <div>🌉 <strong>Cross the Bridges:</strong> Use the wooden bridges to cross the icy woodland river!</div>
-                <div>🏠 <strong>Walk Inside Buildings:</strong> Walk right into the Hospital, Factory, Cafe, Bakery &amp; Post Office!</div>
-                <div>🩺 <strong>Healed Playpen:</strong> Every healed friend joins the big playpen next to the hospital to dance!</div>
+
+            <!-- Age Selector (Ages 5-10) -->
+            <div class="bg-slate-800/95 rounded-2xl p-3 mb-3 border-2 border-amber-400/70">
+                <div class="text-xs sm:text-sm font-bold text-amber-300 mb-2">🎂 Choose Player Age (Sets Puzzle Difficulty):</div>
+                <div class="grid grid-cols-6 gap-1.5 sm:gap-2 mb-1.5">
+                    <button id="age-btn-5" onclick="selectPlayerAge(5)" class="bubble-btn py-2 rounded-xl text-sm sm:text-base font-bold bg-slate-700 border-2 border-transparent text-slate-200">5</button>
+                    <button id="age-btn-6" onclick="selectPlayerAge(6)" class="bubble-btn py-2 rounded-xl text-sm sm:text-base font-bold bg-slate-700 border-2 border-transparent text-slate-200">6</button>
+                    <button id="age-btn-7" onclick="selectPlayerAge(7)" class="bubble-btn py-2 rounded-xl text-sm sm:text-base font-bold bg-amber-500/30 border-2 border-amber-400 text-white">7</button>
+                    <button id="age-btn-8" onclick="selectPlayerAge(8)" class="bubble-btn py-2 rounded-xl text-sm sm:text-base font-bold bg-slate-700 border-2 border-transparent text-slate-200">8</button>
+                    <button id="age-btn-9" onclick="selectPlayerAge(9)" class="bubble-btn py-2 rounded-xl text-sm sm:text-base font-bold bg-slate-700 border-2 border-transparent text-slate-200">9</button>
+                    <button id="age-btn-10" onclick="selectPlayerAge(10)" class="bubble-btn py-2 rounded-xl text-sm sm:text-base font-bold bg-slate-700 border-2 border-transparent text-slate-200">10</button>
+                </div>
+                <div id="age-desc" class="text-[11px] sm:text-xs font-bold text-sky-200">Age 7: Sums to 20, doubles/halves, skip-counting &amp; logic!</div>
+            </div>
+
+            <div class="bg-slate-800/90 rounded-2xl p-2.5 sm:p-3 text-left text-[11px] sm:text-xs text-slate-200 space-y-1 mb-3.5 border border-slate-700">
+                <div>🌱 <strong>Crop Fields:</strong> Harvest crops for Nurse Reindeer — play mini-games to speed up growing timers!</div>
+                <div>🏥 <strong>Growing Hospital:</strong> Every 5 levels, your hospital expands and adds a new story on top!</div>
+                <div>🌉 <strong>Explore:</strong> Cross the wooden bridges and walk right inside every village building!</div>
             </div>
             <button onclick="startGame()" class="bubble-btn w-full bg-gradient-to-r from-red-600 via-rose-500 to-amber-500 text-white font-bold text-base sm:text-xl py-3 sm:py-3.5 rounded-2xl shadow-xl border-4 border-amber-200">
                 🎄 Play Christmas Rescue!
@@ -370,6 +416,14 @@
                     gain.gain.exponentialRampToValueAtTime(0.01, now + 0.25);
                     osc.start(now);
                     osc.stop(now + 0.25);
+                } else if (type === 'slide') {
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(660, now);
+                    osc.frequency.exponentialRampToValueAtTime(1180, now + 0.22);
+                    gain.gain.setValueAtTime(0.09, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.24);
+                    osc.start(now);
+                    osc.stop(now + 0.24);
                 } else if (type === 'pop') {
                     osc.type = 'sine';
                     osc.frequency.setValueAtTime(440, now);
@@ -483,7 +537,56 @@
             }
         };
 
-        // Patients & Multi-Step Crafted Cures
+        // 4 Christmas Crop Fields around the Village (Grow on timers, speed up via mini-games!)
+        const BASE_CROP_REFILL_SEC = 300; // 5 minutes at Hospital Level 1
+        const CROP_FIELDS = {
+            berry: {
+                id: 'berry',
+                name: 'Holly Berry Patch',
+                cropName: 'Holly Berries',
+                emoji: '🍒',
+                x: -30, z: -26,
+                radius: 5.0,
+                plantColor: 0x16a34a,
+                fruitColor: 0xef4444,
+                initialRemaining: 0 // Ready right away!
+            },
+            wheat: {
+                id: 'wheat',
+                name: 'Star-Wheat Field',
+                cropName: 'Golden Star-Wheat',
+                emoji: '🌾',
+                x: 42, z: -22,
+                radius: 5.0,
+                plantColor: 0xeab308,
+                fruitColor: 0xfef08a,
+                initialRemaining: 180 // Growing so players discover the timer & Speed-Up!
+            },
+            mint: {
+                id: 'mint',
+                name: 'Peppermint Garden',
+                cropName: 'Peppermint Leaves',
+                emoji: '🌿',
+                x: -30, z: 28,
+                radius: 5.0,
+                plantColor: 0x10b981,
+                fruitColor: 0xa7f3d0,
+                initialRemaining: 0 // Ready right away!
+            },
+            citrus: {
+                id: 'citrus',
+                name: 'Winter Orange Orchard',
+                cropName: 'Winter Oranges',
+                emoji: '🍊',
+                x: 40, z: 20,
+                radius: 5.0,
+                plantColor: 0x15803d,
+                fruitColor: 0xf97316,
+                initialRemaining: 210 // Growing!
+            }
+        };
+
+        // Patients & Multi-Step Crafted Cures (Raw ingredients harvested from Crop Fields!)
         const PATIENTS = [
             {
                 name: 'Pippin the Baby Penguin',
@@ -494,8 +597,8 @@
                 spawn: { x: 46, z: 42 }, // Near the Frozen Skating Pond across the bridge!
                 obstacle: { x: 34, z: 22, type: 'ice_boulder' },
                 cures: [
-                    { rawName: 'Holly Berries', rawEmoji: '🍒', station: 'bakery', craftedName: 'Warm Berry Pie', craftedEmoji: '🥧', rawPos: { x: -34, z: -26 } },
-                    { rawName: 'Cozy Wool', rawEmoji: '🧶', station: 'factory', craftedName: 'Candy-Cane Scarf', craftedEmoji: '🧣', rawPos: { x: 32, z: -38 } }
+                    { fieldId: 'berry', rawName: 'Holly Berries', rawEmoji: '🍒', station: 'bakery', craftedName: 'Warm Berry Pie', craftedEmoji: '🥧' },
+                    { fieldId: 'wheat', rawName: 'Golden Star-Wheat', rawEmoji: '🌾', station: 'factory', craftedName: 'Woven Warming Scarf', craftedEmoji: '🧣' }
                 ]
             },
             {
@@ -507,8 +610,8 @@
                 spawn: { x: -46, z: -46 }, // Near Crystal Ice Caves
                 obstacle: { x: -28, z: -28, type: 'ice_boulder' },
                 cures: [
-                    { rawName: 'Mint Leaves', rawEmoji: '🌿', station: 'cafe', craftedName: 'Marshmallow Cocoa', craftedEmoji: '☕', rawPos: { x: -26, z: 36 } },
-                    { rawName: 'Golden Envelope', rawEmoji: '📜', station: 'post', craftedName: 'Santa Get-Well Card', craftedEmoji: '✉️', rawPos: { x: 38, z: -22 } }
+                    { fieldId: 'mint', rawName: 'Peppermint Leaves', rawEmoji: '🌿', station: 'cafe', craftedName: 'Peppermint Cocoa', craftedEmoji: '☕' },
+                    { fieldId: 'citrus', rawName: 'Winter Oranges', rawEmoji: '🍊', station: 'post', craftedName: 'Citrus Get-Well Card', craftedEmoji: '✉️' }
                 ]
             },
             {
@@ -520,8 +623,8 @@
                 spawn: { x: 48, z: -38 }, // East Pine Woods across North Bridge
                 obstacle: null,
                 cures: [
-                    { rawName: 'Cinnamon Stick', rawEmoji: '🪵', station: 'bakery', craftedName: 'Spiced Gingerbread', craftedEmoji: '🍪', rawPos: { x: -42, z: 22 } },
-                    { rawName: 'Star Dust', rawEmoji: '✨', station: 'post', craftedName: 'Magic Flight Dust', craftedEmoji: '🪄', rawPos: { x: 34, z: 34 } }
+                    { fieldId: 'wheat', rawName: 'Golden Star-Wheat', rawEmoji: '🌾', station: 'bakery', craftedName: 'Star-Wheat Gingerbread', craftedEmoji: '🍪' },
+                    { fieldId: 'berry', rawName: 'Holly Berries', rawEmoji: '🍒', station: 'post', craftedName: 'Berry Flight Tonic', craftedEmoji: '🪄' }
                 ]
             },
             {
@@ -533,13 +636,118 @@
                 spawn: { x: -44, z: 44 }, // South-West Snow Woods
                 obstacle: { x: -24, z: 24, type: 'ice_boulder' },
                 cures: [
-                    { rawName: 'Pine Sap', rawEmoji: '🌲', station: 'factory', craftedName: 'Antler Polish Balm', craftedEmoji: '🧴', rawPos: { x: 32, z: -44 } },
-                    { rawName: 'Sweet Honey', rawEmoji: '🍯', station: 'cafe', craftedName: 'Warm Honey Tea', craftedEmoji: '🫖', rawPos: { x: -34, z: -38 } }
+                    { fieldId: 'citrus', rawName: 'Winter Oranges', rawEmoji: '🍊', station: 'factory', craftedName: 'Citrus Antler Balm', craftedEmoji: '🧴' },
+                    { fieldId: 'mint', rawName: 'Peppermint Leaves', rawEmoji: '🌿', station: 'cafe', craftedName: 'Warm Mint Tea', craftedEmoji: '🫖' }
+                ]
+            },
+            {
+                name: 'Frosty the Arctic Fox',
+                type: 'fox',
+                color: 0xea580c,
+                bellyColor: 0xfef3c7,
+                ailment: 'icy paw-pads',
+                spawn: { x: -48, z: 16 }, // West Snow Meadow
+                obstacle: { x: -34, z: 10, type: 'ice_boulder' },
+                cures: [
+                    { fieldId: 'berry', rawName: 'Holly Berries', rawEmoji: '🍒', station: 'cafe', craftedName: 'Spiced Berry Cider', craftedEmoji: '🧃' },
+                    { fieldId: 'citrus', rawName: 'Winter Oranges', rawEmoji: '🍊', station: 'bakery', craftedName: 'Orange Paw Biscuits', craftedEmoji: '🥐' }
+                ]
+            },
+            {
+                name: 'Tinsel the Snow Bunny',
+                type: 'bunny',
+                color: 0xf8fafc,
+                bellyColor: 0xfce7f3,
+                ailment: 'a wiggly winter hiccup',
+                spawn: { x: -18, z: -42 }, // North-West Pine Trail
+                obstacle: null,
+                cures: [
+                    { fieldId: 'mint', rawName: 'Peppermint Leaves', rawEmoji: '🌿', station: 'bakery', craftedName: 'Mint Carrot Tart', craftedEmoji: '🧁' },
+                    { fieldId: 'wheat', rawName: 'Golden Star-Wheat', rawEmoji: '🌾', station: 'post', craftedName: 'Lucky Bunny Wish-Card', craftedEmoji: '💌' }
+                ]
+            },
+            {
+                name: 'Hootie the Snowy Owl',
+                type: 'owl',
+                color: 0xe2e8f0,
+                bellyColor: 0xffffff,
+                ailment: 'snow-tangled feathers',
+                spawn: { x: 58, z: -18 }, // East Evergreen Woods
+                obstacle: { x: 46, z: -10, type: 'ice_boulder' },
+                cures: [
+                    { fieldId: 'wheat', rawName: 'Golden Star-Wheat', rawEmoji: '🌾', station: 'factory', craftedName: 'Feather-Comb Brush', craftedEmoji: '🪮' },
+                    { fieldId: 'citrus', rawName: 'Winter Oranges', rawEmoji: '🍊', station: 'cafe', craftedName: 'Warm Citrus Nectar', craftedEmoji: '🍯' }
+                ]
+            },
+            {
+                name: 'Splash the Baby Seal',
+                type: 'seal',
+                color: 0x94a3b8,
+                bellyColor: 0xe2e8f0,
+                ailment: 'a frosty tummy ache',
+                spawn: { x: 38, z: 54 }, // South of Frozen Skating Pond
+                obstacle: null,
+                cures: [
+                    { fieldId: 'berry', rawName: 'Holly Berries', rawEmoji: '🍒', station: 'factory', craftedName: 'Cozy Belly Warmer', craftedEmoji: '🧸' },
+                    { fieldId: 'mint', rawName: 'Peppermint Leaves', rawEmoji: '🌿', station: 'cafe', craftedName: 'Soothing Mint Cocoa', craftedEmoji: '☕' }
+                ]
+            },
+            {
+                name: 'Prickles the Winter Hedgehog',
+                type: 'hedgehog',
+                color: 0x92400e,
+                bellyColor: 0xfde68a,
+                ailment: 'icicles on his quills',
+                spawn: { x: -18, z: 42 }, // South-West Cocoa Trail
+                obstacle: { x: -12, z: 28, type: 'ice_boulder' },
+                cures: [
+                    { fieldId: 'citrus', rawName: 'Winter Oranges', rawEmoji: '🍊', station: 'bakery', craftedName: 'Warm Citrus Muffin', craftedEmoji: '🧁' },
+                    { fieldId: 'berry', rawName: 'Holly Berries', rawEmoji: '🍒', station: 'post', craftedName: 'Sparkle Quill Charm', craftedEmoji: '✨' }
+                ]
+            },
+            {
+                name: 'Nutmeg the Red Squirrel',
+                type: 'squirrel',
+                color: 0xc2410c,
+                bellyColor: 0xfef3c7,
+                ailment: 'a frozen acorn toothache',
+                spawn: { x: 16, z: -44 }, // North Factory Woods
+                obstacle: null,
+                cures: [
+                    { fieldId: 'wheat', rawName: 'Golden Star-Wheat', rawEmoji: '🌾', station: 'bakery', craftedName: 'Soft Nutmeg Bun', craftedEmoji: '🥨' },
+                    { fieldId: 'mint', rawName: 'Peppermint Leaves', rawEmoji: '🌿', station: 'factory', craftedName: 'Mint Tooth Balm', craftedEmoji: '🫧' }
+                ]
+            },
+            {
+                name: 'Timber the Baby Husky',
+                type: 'wolf',
+                color: 0x64748b,
+                bellyColor: 0xf8fafc,
+                ailment: 'a snowed-in sniffle',
+                spawn: { x: -58, z: -22 }, // Far West Snowbank
+                obstacle: { x: -42, z: -14, type: 'ice_boulder' },
+                cures: [
+                    { fieldId: 'mint', rawName: 'Peppermint Leaves', rawEmoji: '🌿', station: 'post', craftedName: 'North Pole Sniffle Patch', craftedEmoji: '🩹' },
+                    { fieldId: 'citrus', rawName: 'Winter Oranges', rawEmoji: '🍊', station: 'cafe', craftedName: 'Vitamin-C Winter Punch', craftedEmoji: '🍹' }
+                ]
+            },
+            {
+                name: 'Bandit the Holiday Raccoon',
+                type: 'raccoon',
+                color: 0x475569,
+                bellyColor: 0xe2e8f0,
+                ailment: 'ribbon-tangled paws',
+                spawn: { x: 16, z: 40 }, // South-East Riverside Trail
+                obstacle: null,
+                cures: [
+                    { fieldId: 'berry', rawName: 'Holly Berries', rawEmoji: '🍒', station: 'bakery', craftedName: 'Holly Jam Cookie', craftedEmoji: '🍪' },
+                    { fieldId: 'wheat', rawName: 'Golden Star-Wheat', rawEmoji: '🌾', station: 'factory', craftedName: 'Velvet Paw Mittens', craftedEmoji: '🧤' }
                 ]
             }
         ];
 
         // State Variables
+        let playerAge = 7; // Default age (5 to 10)
         let starsEarned = 0;
         let currentPatientIndex = 0;
         let missionPhase = 'find_patient'; // 'find_patient' | 'bring_to_hospital' | 'gather_and_craft' | 'return_to_heal'
@@ -549,19 +757,171 @@
         const MAX_CHALLENGE_MISTAKES = 3;
         let cureStates = [];
         let activeCraftModalCureIdx = -1;
+        let activeSpeedUpFieldId = null;
+        let nearbyGrowingFieldId = null;
         let craftMistakes = 0;
         let healMistakes = 0;
+        let speedUpMistakes = 0;
+        let lastNotNeededToastAt = 0;
 
         let activeMiniGame = null;
         let activeMiniGameTimers = [];
         let miniGameDeck = [];
         let lastMiniGameId = null;
 
+        const AGE_DESCRIPTIONS = {
+            5: 'Age 5 (Kindergarten): Counting to 10, gentle sums, small snowballs & matching!',
+            6: 'Age 6 (1st Grade): Sums to 15, missing numbers to 10, doubles & skip-counting!',
+            7: 'Age 7 (1st-2nd Grade): Sums to 20, doubles/halves, skip-counting & logic!',
+            8: 'Age 8 (2nd-3rd Grade): Sums to 50, intro multiplication (×2–×5) & multiples!',
+            9: 'Age 9 (3rd-4th Grade): Times tables, exact division, 2-digit math & patterns!',
+            10: 'Age 10 (4th-5th Grade): Multi-digit math, 12×12 tables, division & 2-step puzzles!'
+        };
+
+        function getHospitalLevel() {
+            return starsEarned + 1;
+        }
+
+        function getCropRefillDurationSec() {
+            // Level 1 = 5:00 (300s), increases +30s each hospital level (capped at 10:00 so it stays fun!)
+            return Math.min(600, BASE_CROP_REFILL_SEC + (getHospitalLevel() - 1) * 30);
+        }
+
+        function formatTimer(seconds) {
+            const s = Math.max(0, Math.ceil(seconds));
+            const mins = Math.floor(s / 60);
+            const secs = s % 60;
+            return `${mins}:${secs < 10 ? '0' : ''}${secs}`;
+        }
+
+        function selectPlayerAge(age) {
+            playerAge = Math.max(5, Math.min(10, age));
+            for (let a = 5; a <= 10; a++) {
+                const btn = document.getElementById('age-btn-' + a);
+                if (!btn) continue;
+                if (a === playerAge) {
+                    btn.className = 'bubble-btn py-2 rounded-xl text-sm sm:text-base font-bold bg-amber-500/30 border-2 border-amber-400 text-white';
+                } else {
+                    btn.className = 'bubble-btn py-2 rounded-xl text-sm sm:text-base font-bold bg-slate-700 border-2 border-transparent text-slate-200';
+                }
+            }
+            const desc = document.getElementById('age-desc');
+            if (desc) desc.textContent = AGE_DESCRIPTIONS[playerAge] || '';
+            playTone(440 + (playerAge - 5) * 60, 0.1);
+        }
+
+        // Evidence-based K-5 difficulty profile (strictly capped per age so it never becomes too hard!)
+        function getDifficultyProfile() {
+            const age = playerAge;
+            const lvl = getHospitalLevel();
+            // Gentle progression 0.0 -> 1.0 over hospital levels 1..9 (capped so puzzles stay age-appropriate!)
+            const prog = Math.min(1, (lvl - 1) / 8);
+
+            if (age === 5) {
+                return {
+                    age, lvl, prog,
+                    mathTypes: ['count', 'add', 'sub', 'sequence'],
+                    countMin: 3, countMax: Math.round(7 + prog * 3), // 3..10
+                    addMin: 1, addMax: Math.round(5 + prog * 2), // sums up to 10-14
+                    subMin: 4, subMax: Math.round(8 + prog * 4), // within 12
+                    seqSteps: prog < 0.5 ? [1, 2] : [1, 2, 5],
+                    balanceWeights: [1, 2, 3, 4], balancePicks: [2, 2], balanceMinTarget: 4, balanceMaxTarget: Math.round(9 + prog * 4),
+                    memoryPairs: 3, memoryPeekMs: Math.round(2300 - prog * 350),
+                    simonLens: prog < 0.6 ? [2, 3] : [3, 3], simonStepMs: 700,
+                    sortCount: 4, sortMax: Math.round(12 + prog * 10), sortAllowDesc: prog >= 0.4,
+                    oddNumMode: 'even_odd', oddNumMax: 12
+                };
+            } else if (age === 6) {
+                return {
+                    age, lvl, prog,
+                    mathTypes: ['count', 'add', 'sub', 'missing', 'double_half', 'sequence'],
+                    countMin: 4, countMax: Math.round(9 + prog * 3),
+                    addMin: 2, addMax: Math.round(7 + prog * 3), // sums up to 14-20
+                    subMin: 6, subMax: Math.round(12 + prog * 6),
+                    missingMax: Math.round(6 + prog * 4),
+                    doubleMax: Math.round(6 + prog * 3),
+                    seqSteps: [2, 5, 10],
+                    balanceWeights: [1, 2, 3, 4, 5], balancePicks: [2, 3], balanceMinTarget: 6, balanceMaxTarget: Math.round(14 + prog * 6),
+                    memoryPairs: 3, memoryPeekMs: Math.round(2050 - prog * 350),
+                    simonLens: prog < 0.5 ? [3, 3] : [3, 4], simonStepMs: 650,
+                    sortCount: prog < 0.5 ? 4 : 5, sortMax: Math.round(20 + prog * 15), sortAllowDesc: true,
+                    oddNumMode: 'even_odd', oddNumMax: 18
+                };
+            } else if (age === 7) {
+                return {
+                    age, lvl, prog,
+                    mathTypes: ['count', 'add', 'sub', 'missing', 'double_half', 'sequence'],
+                    countMin: 5, countMax: Math.round(11 + prog * 3),
+                    addMin: 3, addMax: Math.round(10 + prog * 6), // sums ~13-32
+                    subMin: 10, subMax: Math.round(18 + prog * 12),
+                    missingMax: Math.round(9 + prog * 6),
+                    doubleMax: Math.round(9 + prog * 6),
+                    seqSteps: [2, 3, 5, 10],
+                    balanceWeights: [1, 2, 3, 4, 5, 6, 7, 8], balancePicks: [2, 3], balanceMinTarget: 9, balanceMaxTarget: Math.round(20 + prog * 10),
+                    memoryPairs: prog < 0.5 ? 3 : 4, memoryPeekMs: Math.round(1850 - prog * 300),
+                    simonLens: [3, 4], simonStepMs: 620,
+                    sortCount: 5, sortMax: Math.round(40 + prog * 30), sortAllowDesc: true,
+                    oddNumMode: 'even_odd', oddNumMax: 30
+                };
+            } else if (age === 8) {
+                return {
+                    age, lvl, prog,
+                    mathTypes: ['add', 'sub', 'missing', 'double_half', 'mult', 'sequence'],
+                    addMin: 8, addMax: Math.round(22 + prog * 15), // sums up to ~74
+                    subMin: 18, subMax: Math.round(35 + prog * 25),
+                    missingMax: Math.round(14 + prog * 10),
+                    doubleMax: Math.round(14 + prog * 10),
+                    multA: [2, 3, 4, 5, 10], multBMax: Math.round(6 + prog * 4),
+                    seqSteps: [3, 4, 5, 6, 10],
+                    balanceWeights: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], balancePicks: [2, 3], balanceMinTarget: 14, balanceMaxTarget: Math.round(28 + prog * 15),
+                    memoryPairs: 4, memoryPeekMs: Math.round(1650 - prog * 250),
+                    simonLens: prog < 0.5 ? [3, 4] : [4, 5], simonStepMs: 580,
+                    sortCount: 5, sortMax: Math.round(65 + prog * 35), sortAllowDesc: true,
+                    oddNumMode: 'multiple', oddNumMultiples: [2, 5, 10]
+                };
+            } else if (age === 9) {
+                return {
+                    age, lvl, prog,
+                    mathTypes: ['add', 'sub', 'missing', 'mult', 'div', 'double_half', 'sequence'],
+                    addMin: 15, addMax: Math.round(38 + prog * 25), // sums up to ~125
+                    subMin: 28, subMax: Math.round(60 + prog * 35),
+                    missingMax: Math.round(20 + prog * 15),
+                    doubleMax: Math.round(22 + prog * 15),
+                    multA: [3, 4, 5, 6, 7, 8, 9], multBMax: Math.round(8 + prog * 2),
+                    divDivisors: [2, 3, 4, 5, 6, 7, 8, 9], divQuotMax: Math.round(8 + prog * 2),
+                    seqSteps: [4, 6, 7, 8, 9],
+                    balanceWeights: [2, 3, 4, 5, 6, 7, 8, 9, 10, 12], balancePicks: [2, 3], balanceMinTarget: 18, balanceMaxTarget: Math.round(38 + prog * 22),
+                    memoryPairs: 4, memoryPeekMs: Math.round(1500 - prog * 250),
+                    simonLens: [4, 5], simonStepMs: 540,
+                    sortCount: prog < 0.5 ? 5 : 6, sortMax: Math.round(100 + prog * 80), sortAllowDesc: true,
+                    oddNumMode: 'multiple', oddNumMultiples: [3, 4, 5, 6]
+                };
+            } else {
+                // Age 10 (4th-5th Grade)
+                return {
+                    age, lvl, prog,
+                    mathTypes: ['add', 'sub', 'mult', 'div', 'missing_factor', 'two_step', 'sequence'],
+                    addMin: 25, addMax: Math.round(75 + prog * 45), // sums up to ~240
+                    subMin: 45, subMax: Math.round(110 + prog * 60),
+                    multA: [4, 6, 7, 8, 9, 11, 12], multBMax: Math.round(10 + prog * 2),
+                    divDivisors: [3, 4, 5, 6, 7, 8, 9, 12], divQuotMax: Math.round(10 + prog * 2),
+                    seqSteps: [6, 7, 8, 9, 12, 15],
+                    balanceWeights: [3, 4, 5, 6, 7, 8, 9, 11, 12, 15], balancePicks: [3, 3], balanceMinTarget: 24, balanceMaxTarget: Math.round(52 + prog * 30),
+                    memoryPairs: 4, memoryPeekMs: Math.round(1350 - prog * 200),
+                    simonLens: prog < 0.5 ? [4, 5] : [5, 6], simonStepMs: 500,
+                    sortCount: 6, sortMax: Math.round(180 + prog * 120), sortAllowDesc: true,
+                    oddNumMode: 'multiple', oddNumMultiples: [3, 4, 6, 7, 8]
+                };
+            }
+        }
+
         const keysPressed = {};
         let targetWaypoint = null;
+        let iceSlideDir = null;
 
         function clearMovementInputs() {
             targetWaypoint = null;
+            iceSlideDir = null;
             Object.keys(keysPressed).forEach(k => { keysPressed[k] = false; });
         }
 
@@ -676,16 +1036,66 @@
         nsRoad.position.set(0, 0.025, 0);
         scene.add(nsRoad);
 
-        // Slippery Frozen Skating Pond (South-East Region)
+        // Slippery Frozen Skating Pond (South-East Region — Straight-Line Ice Sliding!)
         const POND_CENTER = { x: 46, z: 42 };
         const POND_RADIUS = 11.5;
+        const pondGroup = new THREE.Group();
+        pondGroup.position.set(POND_CENTER.x, 0, POND_CENTER.z);
+
+        // Shiny translucent cyan ice surface
         const pondMesh = new THREE.Mesh(
-            new THREE.CircleGeometry(POND_RADIUS, 28),
-            new THREE.MeshPhongMaterial({ color: 0x7dd3fc, shininess: 90 })
+            new THREE.CircleGeometry(POND_RADIUS, 36),
+            new THREE.MeshPhongMaterial({ color: 0x38bdf8, emissive: 0x0369a1, emissiveIntensity: 0.45, shininess: 140 })
         );
         pondMesh.rotation.x = -Math.PI / 2;
-        pondMesh.position.set(POND_CENTER.x, 0.04, POND_CENTER.z);
-        scene.add(pondMesh);
+        pondMesh.position.y = 0.05;
+        pondGroup.add(pondMesh);
+
+        // Bright frosty ice border rim so the exact sliding edge is unmistakable
+        const pondRim = new THREE.Mesh(
+            new THREE.RingGeometry(POND_RADIUS - 0.55, POND_RADIUS + 0.4, 36),
+            new THREE.MeshBasicMaterial({ color: 0xe0f2fe, side: THREE.DoubleSide })
+        );
+        pondRim.rotation.x = -Math.PI / 2;
+        pondRim.position.y = 0.065;
+        pondGroup.add(pondRim);
+
+        // Glossy white ice sheen streaks across the pond
+        const sheenMat = new THREE.MeshBasicMaterial({ color: 0xf0f9ff, transparent: true, opacity: 0.45, side: THREE.DoubleSide });
+        [
+            [-3.5, -2.5, 6.2, 0.55, 0.55],
+            [2.4, 1.8, 7.0, 0.5, 0.55],
+            [-1.2, 4.2, 4.8, 0.42, 0.55],
+            [3.8, -4.4, 4.5, 0.42, 0.55]
+        ].forEach(([sx, sz, sw, sh, rot]) => {
+            const streak = new THREE.Mesh(new THREE.PlaneGeometry(sw, sh), sheenMat);
+            streak.rotation.x = -Math.PI / 2;
+            streak.rotation.z = rot;
+            streak.position.set(sx, 0.07, sz);
+            pondGroup.add(streak);
+        });
+
+        // Floating "SLIPPERY ICE!" sign sprite above the pond edge
+        const iceSignCanvas = document.createElement('canvas');
+        iceSignCanvas.width = 256;
+        iceSignCanvas.height = 72;
+        const iceSignCtx = iceSignCanvas.getContext('2d');
+        iceSignCtx.fillStyle = 'rgba(12, 74, 110, 0.92)';
+        iceSignCtx.strokeStyle = '#7dd3fc';
+        iceSignCtx.lineWidth = 5;
+        iceSignCtx.fillRect(6, 6, 244, 60);
+        iceSignCtx.strokeRect(6, 6, 244, 60);
+        iceSignCtx.fillStyle = '#e0f2fe';
+        iceSignCtx.font = 'bold 24px Fredoka, sans-serif';
+        iceSignCtx.textAlign = 'center';
+        iceSignCtx.fillText('❄️ SLIPPERY ICE ⛸️', 128, 45);
+        const iceSignTex = new THREE.CanvasTexture(iceSignCanvas);
+        const iceSignSprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: iceSignTex, transparent: true }));
+        iceSignSprite.position.set(0, 3.2, -POND_RADIUS + 1.5);
+        iceSignSprite.scale.set(5.4, 1.5, 1);
+        pondGroup.add(iceSignSprite);
+
+        scene.add(pondGroup);
 
         // Crystal Ice Caves (North-West Region)
         const CAVE_CENTER = { x: -46, z: -46 };
@@ -785,8 +1195,10 @@
         const roofMat = new THREE.MeshLambertMaterial({ color: 0xf8fafc, transparent: true, opacity: 1 });
         const roofTrimMat = new THREE.MeshLambertMaterial({ color: 0xdc2626, transparent: true, opacity: 1 });
         const frontWallMat = new THREE.MeshLambertMaterial({ color: 0xffffff, transparent: true, opacity: 1 });
+        const upperStoryMat = new THREE.MeshLambertMaterial({ color: 0xf8fafc, transparent: true, opacity: 1 });
+        const upperWindowMat = new THREE.MeshBasicMaterial({ color: 0xbae6fd, transparent: true, opacity: 1 });
 
-        // Place Scenic Christmas Trees Around the Bigger Map (Keeping Paths, River & Buildings Clear)
+        // Place Scenic Christmas Trees Around the Bigger Map (Keeping Paths, River, Crops & Buildings Clear)
         for (let tx = -76; tx <= 76; tx += 15) {
             for (let tz = -76; tz <= 76; tz += 15) {
                 const distHospital = Math.hypot(tx, tz);
@@ -795,7 +1207,8 @@
                 const nearPond = Math.hypot(tx - POND_CENTER.x, tz - POND_CENTER.z) < POND_RADIUS + 4;
                 const nearCave = Math.hypot(tx - CAVE_CENTER.x, tz - CAVE_CENTER.z) < 12;
                 const nearStation = Object.values(STATIONS).some(s => Math.hypot(tx - s.x, tz - s.z) < 11);
-                if (distHospital > 18 && !onRoad && !nearRiver && !nearPond && !nearCave && !nearStation) {
+                const nearCropField = Object.values(CROP_FIELDS).some(f => Math.hypot(tx - f.x, tz - f.z) < 11);
+                if (distHospital > 18 && !onRoad && !nearRiver && !nearPond && !nearCave && !nearStation && !nearCropField) {
                     const jitterX = Math.sin(tx * 1.7 + tz) * 3.5;
                     const jitterZ = Math.cos(tz * 1.3 - tx) * 3.5;
                     createChristmasTree(tx + jitterX, tz + jitterZ, 0.95 + ((Math.abs(tx + tz) % 4) * 0.14), (Math.abs(tx + tz) % 3) === 0);
@@ -839,8 +1252,10 @@
         frontHeader.position.set(0, 3.8, 4.4);
         hospitalGroup.add(frontLeft, frontRight, frontHeader);
 
-        // Hospital Roof, Red Trim & Front Medical Cross Sign (Fades & hides cleanly when squad walks inside!)
+        // Hospital Roof, Upper Stories (Added Every 5 Levels!), Red Trim & Front Medical Cross Sign
         const hospitalRoofGroup = new THREE.Group();
+        const hospitalUpperStoriesGroup = new THREE.Group();
+        hospitalRoofGroup.add(hospitalUpperStoriesGroup);
 
         const hRoofGeo = new THREE.ConeGeometry(8.2, 2.8, 4);
         hRoofGeo.rotateY(Math.PI / 4);
@@ -861,6 +1276,68 @@
 
         hospitalRoofGroup.add(hRoof, roofRim, signBoard, crossV, crossH);
         hospitalGroup.add(hospitalRoofGroup);
+
+        let builtHospitalExtraStories = 0;
+        function updateHospitalVisuals(announce = false) {
+            const lvl = getHospitalLevel();
+            const extraStories = Math.floor(lvl / 5);
+            const totalFloors = extraStories + 1;
+            const STORY_HEIGHT = 3.4;
+
+            if (lvl >= 2) {
+                plazaTree.visible = true;
+            }
+
+            // Slightly expand hospital footprint and stack a new story on top every 5 levels!
+            if (extraStories !== builtHospitalExtraStories) {
+                while (hospitalUpperStoriesGroup.children.length > 0) {
+                    hospitalUpperStoriesGroup.remove(hospitalUpperStoriesGroup.children[0]);
+                }
+
+                for (let s = 0; s < extraStories; s++) {
+                    const baseY = 4.4 + s * STORY_HEIGHT;
+                    const divider = new THREE.Mesh(new THREE.BoxGeometry(11.6, 0.28, 9.6), roofTrimMat);
+                    divider.position.set(0, baseY + 0.14, 0);
+                    hospitalUpperStoriesGroup.add(divider);
+
+                    const storyBox = new THREE.Mesh(new THREE.BoxGeometry(11.0, 3.2, 9.0), upperStoryMat);
+                    storyBox.position.set(0, baseY + 1.8, 0);
+                    hospitalUpperStoriesGroup.add(storyBox);
+
+                    // Front glowing windows
+                    [-3.4, 0, 3.4].forEach(wx => {
+                        const win = new THREE.Mesh(new THREE.BoxGeometry(1.6, 1.35, 0.14), upperWindowMat);
+                        win.position.set(wx, baseY + 1.9, 4.55);
+                        hospitalUpperStoriesGroup.add(win);
+                    });
+                    // Side glowing windows
+                    [-5.55, 5.55].forEach(wx => {
+                        [-2.0, 2.0].forEach(wz => {
+                            const win = new THREE.Mesh(new THREE.BoxGeometry(0.14, 1.35, 1.6), upperWindowMat);
+                            win.position.set(wx, baseY + 1.9, wz);
+                            hospitalUpperStoriesGroup.add(win);
+                        });
+                    });
+                }
+
+                const topOffset = extraStories * STORY_HEIGHT;
+                roofRim.position.y = 4.45 + topOffset;
+                hRoof.position.y = 5.85 + topOffset;
+                signBoard.position.y = 4.75 + topOffset;
+                crossV.position.y = 4.75 + topOffset;
+                crossH.position.y = 4.75 + topOffset;
+
+                const footprintScale = 1 + Math.min(extraStories, 4) * 0.06;
+                hospitalGroup.scale.set(footprintScale, 1, footprintScale);
+
+                if (announce && extraStories > builtHospitalExtraStories) {
+                    showToast(`🏥✨ HOSPITAL EXPANDED! Level ${lvl} — Floor #${totalFloors} Added!`);
+                }
+                builtHospitalExtraStories = extraStories;
+            }
+
+            document.getElementById('hospital-level-text').textContent = `Lvl ${lvl} • ${totalFloors}F`;
+        }
 
         // Interior Medical Details: Medicine Cabinet & Heart Monitor
         const medCabinet = new THREE.Mesh(new THREE.BoxGeometry(1.6, 2.2, 0.7), clinicTealMat);
@@ -903,6 +1380,204 @@
             playpenGroup.add(post);
         }
         scene.add(playpenGroup);
+
+        // ==========================================
+        // 6B. CHRISTMAS CROP FIELDS WITH LIVE OVERHEAD TIMERS
+        // ==========================================
+        const cropFieldRuntime = {};
+        const soilMat = new THREE.MeshLambertMaterial({ color: 0x5c3a21 });
+        const plotBorderMat = new THREE.MeshLambertMaterial({ color: 0x92400e });
+
+        function drawCropFieldSign(rt) {
+            const ctx = rt.signCtx;
+            const w = rt.signCanvas.width;
+            const h = rt.signCanvas.height;
+            ctx.clearRect(0, 0, w, h);
+
+            const ready = rt.remainingSec <= 0;
+            const isNeeded = missionPhase === 'gather_and_craft' && cureStates.some(c => !c.isGathered && c.fieldId === rt.cfg.id);
+
+            // Rounded pill background
+            ctx.fillStyle = ready ? 'rgba(6, 78, 59, 0.94)' : 'rgba(15, 23, 42, 0.92)';
+            ctx.strokeStyle = isNeeded ? '#facc15' : (ready ? '#34d399' : '#38bdf8');
+            ctx.lineWidth = isNeeded ? 7 : 5;
+            const r = 18;
+            ctx.beginPath();
+            ctx.moveTo(r, 6);
+            ctx.lineTo(w - r, 6);
+            ctx.quadraticCurveTo(w - 6, 6, w - 6, r);
+            ctx.lineTo(w - 6, h - r);
+            ctx.quadraticCurveTo(w - 6, h - 6, w - r, h - 6);
+            ctx.lineTo(r, h - 6);
+            ctx.quadraticCurveTo(6, h - 6, 6, h - r);
+            ctx.lineTo(6, r);
+            ctx.quadraticCurveTo(6, 6, r, 6);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            // Title line
+            ctx.fillStyle = '#ffffff';
+            ctx.font = 'bold 23px Fredoka, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText(`${rt.cfg.emoji} ${rt.cfg.cropName}`, w / 2, 37);
+
+            // Status / Timer line
+            if (ready) {
+                ctx.fillStyle = '#6ee7b7';
+                ctx.font = 'bold 26px Fredoka, sans-serif';
+                ctx.fillText(isNeeded ? '✨ HARVEST NOW! ✨' : '✅ READY TO HARVEST', w / 2, 74);
+            } else {
+                ctx.fillStyle = '#fde047';
+                ctx.font = 'bold 28px Fredoka, sans-serif';
+                ctx.fillText(`⏳ ${formatTimer(rt.remainingSec)}`, w / 2, 72);
+            }
+
+            // Progress bar
+            const barX = 28;
+            const barY = 86;
+            const barW = w - 56;
+            const barH = 14;
+            const progress = ready ? 1 : Math.max(0, Math.min(1, 1 - rt.remainingSec / Math.max(1, rt.totalSec)));
+            ctx.fillStyle = '#1e293b';
+            ctx.fillRect(barX, barY, barW, barH);
+            ctx.fillStyle = ready ? '#34d399' : '#38bdf8';
+            ctx.fillRect(barX, barY, Math.round(barW * progress), barH);
+
+            rt.signTexture.needsUpdate = true;
+        }
+
+        function buildCropFields() {
+            Object.values(CROP_FIELDS).forEach(cfg => {
+                const grp = new THREE.Group();
+                grp.position.set(cfg.x, 0, cfg.z);
+
+                // Raised wooden farm frame
+                const base = new THREE.Mesh(new THREE.BoxGeometry(8.4, 0.2, 7.2), plotBorderMat);
+                base.position.y = 0.1;
+                grp.add(base);
+
+                // 3 tilled soil rows
+                [-2.0, 0, 2.0].forEach(rz => {
+                    const row = new THREE.Mesh(new THREE.BoxGeometry(7.2, 0.16, 1.5), soilMat);
+                    row.position.set(0, 0.24, rz);
+                    grp.add(row);
+                });
+
+                // 4 corner posts + warm corner lantern
+                [[-4.0, -3.4], [4.0, -3.4], [-4.0, 3.4], [4.0, 3.4]].forEach(([px, pz]) => {
+                    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.16, 1.2, 6), plotBorderMat);
+                    post.position.set(px, 0.6, pz);
+                    grp.add(post);
+                });
+                const lanternPost = new THREE.Mesh(new THREE.SphereGeometry(0.28, 8, 8), lampGlowMat);
+                lanternPost.position.set(4.0, 1.4, 3.4);
+                grp.add(lanternPost);
+
+                // Glowing ground indicator ring around the crop field
+                const ringMat = new THREE.MeshBasicMaterial({ color: 0x34d399, side: THREE.DoubleSide, transparent: true, opacity: 0.75 });
+                const ring = new THREE.Mesh(new THREE.RingGeometry(4.8, 5.35, 28), ringMat);
+                ring.rotation.x = -Math.PI / 2;
+                ring.position.y = 0.06;
+                grp.add(ring);
+
+                // 9 growing 3D crop plants (3x3 grid)
+                const plants = [];
+                const leafMat = new THREE.MeshLambertMaterial({ color: cfg.plantColor });
+                const fruitMat = new THREE.MeshBasicMaterial({ color: cfg.fruitColor });
+                [-2.2, 0, 2.2].forEach(px => {
+                    [-2.0, 0, 2.0].forEach(pz => {
+                        const plant = new THREE.Group();
+                        plant.position.set(px, 0.32, pz);
+                        const bush = new THREE.Mesh(new THREE.ConeGeometry(0.55, 1.05, 7), leafMat);
+                        bush.position.y = 0.52;
+                        plant.add(bush);
+                        const fruit1 = new THREE.Mesh(new THREE.SphereGeometry(0.2, 8, 8), fruitMat);
+                        fruit1.position.set(0.24, 0.62, 0.2);
+                        const fruit2 = new THREE.Mesh(new THREE.SphereGeometry(0.18, 8, 8), fruitMat);
+                        fruit2.position.set(-0.22, 0.78, -0.16);
+                        const fruitTop = new THREE.Mesh(new THREE.SphereGeometry(0.2, 8, 8), fruitMat);
+                        fruitTop.position.set(0, 1.08, 0);
+                        plant.add(fruit1, fruit2, fruitTop);
+                        grp.add(plant);
+                        plants.push({ group: plant, fruits: [fruit1, fruit2, fruitTop] });
+                    });
+                });
+
+                // Overhead 3D timer sprite billboard
+                const signCanvas = document.createElement('canvas');
+                signCanvas.width = 320;
+                signCanvas.height = 112;
+                const signCtx = signCanvas.getContext('2d');
+                const signTexture = new THREE.CanvasTexture(signCanvas);
+                signTexture.minFilter = THREE.LinearFilter;
+                const signSprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: signTexture, transparent: true }));
+                signSprite.position.set(0, 4.4, 0);
+                signSprite.scale.set(6.4, 2.25, 1);
+                grp.add(signSprite);
+
+                scene.add(grp);
+
+                const totalSec = BASE_CROP_REFILL_SEC;
+                const rt = {
+                    cfg,
+                    group: grp,
+                    plants,
+                    ring,
+                    ringMat,
+                    signCanvas,
+                    signCtx,
+                    signTexture,
+                    signSprite,
+                    totalSec,
+                    remainingSec: cfg.initialRemaining,
+                    lastDrawnKey: ''
+                };
+                cropFieldRuntime[cfg.id] = rt;
+                drawCropFieldSign(rt);
+            });
+        }
+        buildCropFields();
+
+        function updateCropFields(dt, timeSec, allowTick) {
+            let checklistNeedsRefresh = false;
+            Object.values(cropFieldRuntime).forEach(rt => {
+                const wasReady = rt.remainingSec <= 0;
+                if (allowTick && rt.remainingSec > 0) {
+                    rt.remainingSec = Math.max(0, rt.remainingSec - dt);
+                }
+                const isReady = rt.remainingSec <= 0;
+                if (!wasReady && isReady) {
+                    checklistNeedsRefresh = true;
+                    showToast(`🌱 ${rt.cfg.emoji} ${rt.cfg.cropName} is READY to harvest at ${rt.cfg.name}!`);
+                }
+
+                // Visually scale crops from tiny sprouts (0.28) to lush ripe crops (1.0)
+                const progress = isReady ? 1 : Math.max(0, Math.min(1, 1 - rt.remainingSec / Math.max(1, rt.totalSec)));
+                const plantScale = 0.28 + progress * 0.72;
+                rt.plants.forEach(p => {
+                    p.group.scale.set(plantScale, plantScale, plantScale);
+                    p.fruits.forEach(f => { f.visible = progress > 0.65; });
+                });
+
+                const isNeeded = missionPhase === 'gather_and_craft' && cureStates.some(c => !c.isGathered && c.fieldId === rt.cfg.id);
+                rt.ringMat.color.setHex(isNeeded ? (isReady ? 0x34d399 : 0xfacc15) : (isReady ? 0x22c55e : 0x38bdf8));
+                const pulseScale = isNeeded ? (1 + Math.sin(timeSec * 5) * 0.08) : 1.0;
+                rt.ring.scale.set(pulseScale, pulseScale, 1);
+                rt.signSprite.position.y = 4.4 + Math.sin(timeSec * 2.5 + rt.cfg.x) * 0.14;
+
+                const secKey = `${Math.ceil(rt.remainingSec)}_${isNeeded ? 1 : 0}`;
+                if (secKey !== rt.lastDrawnKey) {
+                    rt.lastDrawnKey = secKey;
+                    drawCropFieldSign(rt);
+                    if (isNeeded) checklistNeedsRefresh = true;
+                }
+            });
+
+            if (checklistNeedsRefresh && missionPhase === 'gather_and_craft') {
+                renderCureChecklist();
+            }
+        }
 
         // Helper to Build Walk-In Themed Buildings (Factory, Cafe, Bakery, Post Office)
         const stationPads = {};
@@ -1108,7 +1783,7 @@
             g.add(head);
 
             // Rounded Snout / Beak
-            const isBird = (kind === 'penguin' || kind === 'robin');
+            const isBird = (kind === 'penguin' || kind === 'robin' || kind === 'owl');
             if (isBird) {
                 const beak = new THREE.Mesh(
                     new THREE.ConeGeometry(0.18 * scale, 0.36 * scale, 8),
@@ -1119,14 +1794,29 @@
                 g.add(beak);
             } else {
                 const snout = new THREE.Mesh(new THREE.SphereGeometry(0.26 * scale, 10, 10), bellyMat);
-                snout.scale.set(1.15, 0.85, 1.0);
-                snout.position.set(0, 1.38 * scale, 0.72 * scale);
+                snout.scale.set(1.15, 0.85, kind === 'fox' || kind === 'wolf' ? 1.35 : 1.0);
+                snout.position.set(0, 1.38 * scale, (kind === 'fox' || kind === 'wolf' ? 0.8 : 0.72) * scale);
                 const nose = new THREE.Mesh(
                     new THREE.SphereGeometry(0.11 * scale, 8, 8),
-                    kind === 'reindeer' ? new THREE.MeshBasicMaterial({ color: 0xef4444 }) : blackMat
+                    kind === 'reindeer' ? new THREE.MeshBasicMaterial({ color: 0xef4444 }) :
+                    kind === 'bunny' ? pinkCheekMat : blackMat
                 );
-                nose.position.set(0, 1.46 * scale, 0.93 * scale);
+                nose.position.set(0, 1.46 * scale, (kind === 'fox' || kind === 'wolf' ? 1.04 : 0.93) * scale);
                 g.add(snout, nose);
+            }
+
+            // Raccoon bandit mask or Owl large eye rings
+            if (kind === 'raccoon') {
+                const mask = new THREE.Mesh(new THREE.BoxGeometry(0.9 * scale, 0.24 * scale, 0.2 * scale), blackMat);
+                mask.position.set(0, 1.56 * scale, 0.64 * scale);
+                g.add(mask);
+            } else if (kind === 'owl') {
+                [-0.22, 0.22].forEach(ex => {
+                    const disc = new THREE.Mesh(new THREE.SphereGeometry(0.18 * scale, 10, 10), whiteMat);
+                    disc.scale.set(1, 1, 0.4);
+                    disc.position.set(ex * scale, 1.58 * scale, 0.67 * scale);
+                    g.add(disc);
+                });
             }
 
             // Sparkling Eyes & Rosy Cheeks
@@ -1146,13 +1836,33 @@
                 tail.position.set(0, 0.92 * scale, -0.72 * scale);
                 tail.rotation.x = -0.6;
                 g.add(tail);
+            } else if (kind === 'fox' || kind === 'wolf' || kind === 'raccoon') {
+                const bushyTail = new THREE.Mesh(new THREE.SphereGeometry(0.32 * scale, 10, 10), bodyMat);
+                bushyTail.scale.set(0.75, 0.8, 1.7);
+                bushyTail.position.set(0, 0.85 * scale, -0.95 * scale);
+                bushyTail.rotation.x = 0.35;
+                const tailTip = new THREE.Mesh(new THREE.SphereGeometry(0.2 * scale, 8, 8), kind === 'raccoon' ? blackMat : whiteMat);
+                tailTip.position.set(0, 1.02 * scale, -1.35 * scale);
+                g.add(bushyTail, tailTip);
+            } else if (kind === 'squirrel') {
+                const bigTail = new THREE.Mesh(new THREE.SphereGeometry(0.38 * scale, 10, 10), bodyMat);
+                bigTail.scale.set(0.75, 1.55, 0.85);
+                bigTail.position.set(0, 1.18 * scale, -0.82 * scale);
+                bigTail.rotation.x = -0.25;
+                g.add(bigTail);
+            } else if (kind === 'seal') {
+                const tailFluke = new THREE.Mesh(new THREE.ConeGeometry(0.35 * scale, 0.65 * scale, 6), bodyMat);
+                tailFluke.rotation.x = -Math.PI / 2;
+                tailFluke.scale.set(1.3, 1.0, 0.45);
+                tailFluke.position.set(0, 0.35 * scale, -0.92 * scale);
+                g.add(tailFluke);
             } else if (!isBird) {
-                const puffTail = new THREE.Mesh(new THREE.SphereGeometry(0.2 * scale, 8, 8), bellyMat);
+                const puffTail = new THREE.Mesh(new THREE.SphereGeometry(kind === 'bunny' ? 0.27 * scale : 0.2 * scale, 8, 8), kind === 'bunny' ? whiteMat : bellyMat);
                 puffTail.position.set(0, 0.82 * scale, -0.74 * scale);
                 g.add(puffTail);
             }
 
-            // Species-Specific Ears, Wings & Antlers
+            // Species-Specific Ears, Wings, Quills & Antlers
             if (kind === 'dog') {
                 [-0.48, 0.48].forEach(ex => {
                     const ear = new THREE.Mesh(new THREE.SphereGeometry(0.22 * scale, 10, 10), new THREE.MeshLambertMaterial({ color: 0x92400e }));
@@ -1161,17 +1871,48 @@
                     ear.rotation.z = ex > 0 ? -0.25 : 0.25;
                     g.add(ear);
                 });
-            } else if (kind === 'bear' || kind === 'polar_bear') {
+            } else if (kind === 'bear' || kind === 'polar_bear' || kind === 'raccoon') {
                 [-0.4, 0.4].forEach(ex => {
                     const ear = new THREE.Mesh(new THREE.SphereGeometry(0.19 * scale, 10, 10), bodyMat);
                     ear.position.set(ex * scale, 1.96 * scale, 0.2 * scale);
                     g.add(ear);
                 });
-            } else if (kind === 'cat') {
+            } else if (kind === 'cat' || kind === 'fox' || kind === 'wolf' || kind === 'squirrel') {
+                const earH = (kind === 'fox' || kind === 'wolf') ? 0.52 : 0.4;
                 [-0.34, 0.34].forEach(ex => {
-                    const ear = new THREE.Mesh(new THREE.ConeGeometry(0.2 * scale, 0.4 * scale, 4), bodyMat);
-                    ear.position.set(ex * scale, 2.02 * scale, 0.22 * scale);
+                    const ear = new THREE.Mesh(new THREE.ConeGeometry(0.2 * scale, earH * scale, 4), bodyMat);
+                    ear.position.set(ex * scale, (kind === 'fox' || kind === 'wolf' ? 2.08 : 2.02) * scale, 0.22 * scale);
                     g.add(ear);
+                });
+            } else if (kind === 'bunny') {
+                [-0.24, 0.24].forEach(ex => {
+                    const ear = new THREE.Mesh(new THREE.SphereGeometry(0.18 * scale, 10, 10), bodyMat);
+                    ear.scale.set(0.75, 2.35, 0.65);
+                    ear.position.set(ex * scale, 2.25 * scale, 0.16 * scale);
+                    ear.rotation.z = ex > 0 ? -0.14 : 0.14;
+                    const innerEar = new THREE.Mesh(new THREE.SphereGeometry(0.11 * scale, 8, 8), pinkCheekMat);
+                    innerEar.scale.set(0.65, 1.9, 0.45);
+                    innerEar.position.set(ex * scale, 2.22 * scale, 0.24 * scale);
+                    innerEar.rotation.z = ex > 0 ? -0.14 : 0.14;
+                    g.add(ear, innerEar);
+                });
+            } else if (kind === 'hedgehog') {
+                const quillMat = new THREE.MeshLambertMaterial({ color: 0x451a03 });
+                const shell = new THREE.Mesh(new THREE.DodecahedronGeometry(0.74 * scale, 0), quillMat);
+                shell.position.set(0, 0.88 * scale, -0.16 * scale);
+                g.add(shell);
+                [-0.38, 0.38].forEach(ex => {
+                    const ear = new THREE.Mesh(new THREE.SphereGeometry(0.14 * scale, 8, 8), bodyMat);
+                    ear.position.set(ex * scale, 1.86 * scale, 0.28 * scale);
+                    g.add(ear);
+                });
+            } else if (kind === 'seal') {
+                [-0.68, 0.68].forEach(wx => {
+                    const flipper = new THREE.Mesh(new THREE.SphereGeometry(0.28 * scale, 10, 10), bodyMat);
+                    flipper.scale.set(0.45, 0.35, 1.45);
+                    flipper.position.set(wx * scale, 0.42 * scale, 0.12 * scale);
+                    flipper.rotation.y = wx > 0 ? -0.45 : 0.45;
+                    g.add(flipper);
                 });
             } else if (kind === 'reindeer' || kind === 'moose') {
                 const antlerMat = new THREE.MeshLambertMaterial({ color: 0xfde68a });
@@ -1192,6 +1933,14 @@
                     wing.rotation.z = wx > 0 ? -0.35 : 0.35;
                     g.add(wing);
                 });
+                if (kind === 'owl') {
+                    [-0.36, 0.36].forEach(tx => {
+                        const tuft = new THREE.Mesh(new THREE.ConeGeometry(0.14 * scale, 0.32 * scale, 4), bodyMat);
+                        tuft.position.set(tx * scale, 2.02 * scale, 0.22 * scale);
+                        tuft.rotation.z = tx > 0 ? -0.35 : 0.35;
+                        g.add(tuft);
+                    });
+                }
             }
 
             if (hasHat) {
@@ -1254,7 +2003,6 @@
 
         let patientMesh = null;
         let obstacles = [];
-        let rawIngredientMeshes = [];
         const healedPlaypenAnimals = [];
 
         const scentDots = [];
@@ -1273,8 +2021,6 @@
             if (patientMesh) { scene.remove(patientMesh); patientMesh = null; }
             obstacles.forEach(o => scene.remove(o.mesh));
             obstacles = [];
-            rawIngredientMeshes.forEach(m => scene.remove(m.mesh));
-            rawIngredientMeshes = [];
         }
 
         function spawnCurrentPatient() {
@@ -1306,37 +2052,16 @@
             updateMissionUI(`Find ${pData.name} (${pData.ailment}) using the Village Map!`, '🐾');
         }
 
-        function spawnRawIngredients() {
-            rawIngredientMeshes.forEach(m => scene.remove(m.mesh));
-            rawIngredientMeshes = [];
-
-            cureStates.forEach((c, idx) => {
-                if (c.isGathered) return;
-                const grp = new THREE.Group();
-                grp.position.set(c.rawPos.x, 0.75, c.rawPos.z);
-
-                const orb = new THREE.Mesh(
-                    new THREE.OctahedronGeometry(0.55, 0),
-                    new THREE.MeshBasicMaterial({ color: idx === 0 ? 0xfacc15 : 0x38bdf8 })
-                );
-                const ring = new THREE.Mesh(
-                    new THREE.RingGeometry(0.75, 1.15, 16),
-                    new THREE.MeshBasicMaterial({ color: 0xfef08a, side: THREE.DoubleSide })
-                );
-                ring.rotation.x = -Math.PI / 2;
-                ring.position.y = -0.65;
-                grp.add(orb, ring);
-                scene.add(grp);
-                rawIngredientMeshes.push({ mesh: grp, cureIdx: idx, x: c.rawPos.x, z: c.rawPos.z });
-            });
-        }
-
         function renderCureChecklist() {
             const box = document.getElementById('cure-checklist');
             box.classList.remove('hidden');
             box.innerHTML = cureStates.map(c => {
                 const st = STATIONS[c.station];
-                let statusBadge = `<span class="text-amber-300">1. Find ${c.rawEmoji} ${c.rawName}</span>`;
+                const rt = cropFieldRuntime[c.fieldId];
+                const cropReady = rt && rt.remainingSec <= 0;
+                let statusBadge = cropReady
+                    ? `<span class="text-emerald-300">1. Harvest ${c.rawEmoji} at ${rt.cfg.name}</span>`
+                    : `<span class="text-amber-300">1. ${c.rawEmoji} ${rt.cfg.name} (⏳ ${formatTimer(rt.remainingSec)})</span>`;
                 if (c.isGathered && !c.isCrafted) {
                     statusBadge = `<span class="text-sky-300">2. Go inside ${st.emoji} ${st.name}</span>`;
                 } else if (c.isCrafted) {
@@ -1370,6 +2095,7 @@
             document.getElementById('welcome-modal').classList.add('hidden');
             ensureAudio();
             renderer.domElement.focus();
+            updateHospitalVisuals(false);
             spawnCurrentPatient();
         }
 
@@ -1414,8 +2140,12 @@
                 } else if (missionPhase === 'gather_and_craft') {
                     const nextRaw = cureStates.find(c => !c.isGathered);
                     const nextCraft = cureStates.find(c => c.isGathered && !c.isCrafted);
-                    if (nextRaw) target = nextRaw.rawPos;
-                    else if (nextCraft) target = { x: STATIONS[nextCraft.station].padX, z: STATIONS[nextCraft.station].padZ };
+                    if (nextRaw) {
+                        const f = CROP_FIELDS[nextRaw.fieldId];
+                        target = { x: f.x, z: f.z };
+                    } else if (nextCraft) {
+                        target = { x: STATIONS[nextCraft.station].padX, z: STATIONS[nextCraft.station].padZ };
+                    }
                 }
                 scentTimer = 4.0;
                 scentDots.forEach((dot, i) => {
@@ -1494,11 +2224,15 @@
 
         function generateMathChoices(correctAns) {
             const set = new Set([correctAns]);
-            while (set.size < 3) {
-                const offset = (Math.floor(Math.random() * 5) + 1) * (Math.random() < 0.5 ? 1 : -1);
+            const spread = correctAns > 40 ? 12 : correctAns > 18 ? 7 : 4;
+            let tries = 0;
+            while (set.size < 3 && tries < 40) {
+                tries++;
+                const offset = (Math.floor(Math.random() * spread) + 1) * (Math.random() < 0.5 ? 1 : -1);
                 const candidate = Math.max(1, correctAns + offset);
                 set.add(candidate);
             }
+            while (set.size < 3) set.add(correctAns + set.size);
             return shuffleArray(Array.from(set));
         }
 
@@ -1513,6 +2247,7 @@
                 containerId,
                 accent: accent || 'amber',
                 rawEmoji: rawEmoji || '🎄',
+                diff: getDifficultyProfile(),
                 onWin,
                 onMistake,
                 locked: false,
@@ -1527,14 +2262,16 @@
             else initMathMixMiniGame();
         }
 
-        // --- Mini-Game 1: Christmas Memory Match ---
+        // --- Mini-Game 1: Christmas Memory Match (Age & Level Adaptive) ---
         function initMemoryMiniGame() {
+            const diff = activeMiniGame.diff;
+            const pairCount = diff.memoryPairs;
             const pool = shuffleArray(['🎄', '🎁', '⭐', '⛄', '🦌', '🍪', '🔔', '🧦', '🍬', '🧤']);
-            const pairs = pool.slice(0, 3);
+            const pairs = pool.slice(0, pairCount);
             const cards = shuffleArray([...pairs, ...pairs]).map((emoji, idx) => ({
                 idx, emoji, flipped: true, matched: false
             }));
-            activeMiniGame.state = { cards, openIndices: [], peeking: true };
+            activeMiniGame.state = { cards, pairCount, openIndices: [], peeking: true };
             activeMiniGame.locked = true;
             renderMemoryMiniGame('👀 Peek & remember where the pairs are!');
             scheduleMiniGameTimer(() => {
@@ -1542,18 +2279,20 @@
                 activeMiniGame.state.cards.forEach(c => { c.flipped = false; });
                 activeMiniGame.state.peeking = false;
                 activeMiniGame.locked = false;
-                renderMemoryMiniGame('Tap 2 snowflakes to match all 3 pairs!');
-            }, 1700);
+                renderMemoryMiniGame(`Tap 2 snowflakes to match all ${pairCount} pairs!`);
+            }, diff.memoryPeekMs);
         }
 
         function renderMemoryMiniGame(statusText) {
             const mg = activeMiniGame;
             const box = document.getElementById(mg.containerId);
             const matchedPairs = mg.state.cards.filter(c => c.matched).length / 2;
+            const colsClass = mg.state.pairCount >= 4 ? 'grid-cols-4' : 'grid-cols-3';
+            const cardHeight = mg.state.pairCount >= 4 ? 'h-16 sm:h-20 text-2xl sm:text-3xl' : 'h-20 sm:h-24 text-3xl sm:text-4xl';
             box.innerHTML = `
                 <div class="text-xs sm:text-sm font-bold text-amber-200">${statusText}</div>
-                <div class="text-[11px] font-bold text-slate-400">Pairs found: ${matchedPairs} / 3</div>
-                <div class="grid grid-cols-3 gap-2.5">
+                <div class="text-[11px] font-bold text-slate-400">Pairs found: ${matchedPairs} / ${mg.state.pairCount}</div>
+                <div class="grid ${colsClass} gap-2">
                     ${mg.state.cards.map(c => {
                         const showFace = c.flipped || c.matched;
                         const borderClass = c.matched
@@ -1561,7 +2300,7 @@
                             : showFace
                                 ? 'border-amber-400 bg-slate-800'
                                 : 'border-sky-400/60 bg-slate-800 hover:bg-slate-700';
-                        return `<button onclick="clickMemoryCard(${c.idx})" class="bubble-btn ${borderClass} border-2 rounded-2xl h-20 sm:h-24 flex items-center justify-center text-3xl sm:text-4xl shadow-md">
+                        return `<button onclick="clickMemoryCard(${c.idx})" class="bubble-btn ${borderClass} border-2 rounded-2xl ${cardHeight} flex items-center justify-center shadow-md">
                             ${showFace ? c.emoji : '❄️'}
                         </button>`;
                     }).join('')}
@@ -1613,24 +2352,31 @@
             }
         }
 
-        // --- Mini-Game 2: Magic Balance Scale ---
-        function makeBalanceRound(roundNum) {
-            const pool = shuffleArray([2, 3, 4, 5, 6, 7, 8]);
-            const weights = shuffleArray([1, ...pool.slice(0, 3)]).sort((a, b) => a - b);
-            const picks = roundNum === 1 ? 2 : 3;
+        // --- Mini-Game 2: Magic Balance Scale (Age & Level Adaptive) ---
+        function makeBalanceRound(roundNum, diff) {
+            const d = diff || getDifficultyProfile();
+            const pool = shuffleArray(d.balanceWeights);
+            const weights = pool.slice(0, 4).sort((a, b) => a - b);
+            const picks = d.balancePicks[Math.min(roundNum - 1, d.balancePicks.length - 1)];
             let target = 0;
-            for (let i = 0; i < picks; i++) {
-                target += weights[Math.floor(Math.random() * weights.length)];
+            for (let attempt = 0; attempt < 20; attempt++) {
+                let sum = 0;
+                for (let i = 0; i < picks; i++) {
+                    sum += weights[Math.floor(Math.random() * weights.length)];
+                }
+                target = sum;
+                if (sum >= d.balanceMinTarget && sum <= d.balanceMaxTarget) break;
             }
-            if (target < 5) target += weights[weights.length - 1];
+            if (target < d.balanceMinTarget) target += weights[weights.length - 1];
             return { target, weights, current: 0 };
         }
 
         function initBalanceMiniGame() {
+            const diff = activeMiniGame.diff;
             activeMiniGame.state = {
                 round: 1,
                 totalRounds: 2,
-                data: makeBalanceRound(1)
+                data: makeBalanceRound(1, diff)
             };
             renderBalanceMiniGame();
         }
@@ -1688,7 +2434,7 @@
                     scheduleMiniGameTimer(() => {
                         if (!activeMiniGame || activeMiniGame.id !== 'balance') return;
                         mg.state.round++;
-                        mg.state.data = makeBalanceRound(mg.state.round);
+                        mg.state.data = makeBalanceRound(mg.state.round, mg.diff);
                         mg.locked = false;
                         renderBalanceMiniGame();
                     }, 360);
@@ -1718,12 +2464,16 @@
         ];
 
         function initSimonMiniGame() {
-            const seq = Array.from({ length: 4 }, () => Math.floor(Math.random() * 4));
+            const diff = activeMiniGame.diff;
+            const maxLen = Math.max(...diff.simonLens);
+            const seq = Array.from({ length: maxLen }, () => Math.floor(Math.random() * 4));
             activeMiniGame.state = {
                 round: 1,
                 totalRounds: 2,
                 fullSequence: seq,
-                targetLen: 3,
+                targetLen: diff.simonLens[0],
+                round2Len: diff.simonLens[1],
+                stepMs: diff.simonStepMs,
                 inputIdx: 0,
                 litBulb: -1,
                 phaseText: '👀 Watch the Christmas lights...'
@@ -1764,8 +2514,10 @@
             renderSimonMiniGame();
 
             const seq = mg.state.fullSequence.slice(0, mg.state.targetLen);
+            const stepMs = mg.state.stepMs || 620;
+            const litMs = Math.round(stepMs * 0.65);
             seq.forEach((bulbId, stepIdx) => {
-                const startMs = 420 + stepIdx * 640;
+                const startMs = 420 + stepIdx * stepMs;
                 scheduleMiniGameTimer(() => {
                     if (!activeMiniGame || activeMiniGame.id !== 'simon') return;
                     mg.state.litBulb = bulbId;
@@ -1776,7 +2528,7 @@
                     if (!activeMiniGame || activeMiniGame.id !== 'simon') return;
                     mg.state.litBulb = -1;
                     renderSimonMiniGame();
-                }, startMs + 420);
+                }, startMs + litMs);
             });
 
             scheduleMiniGameTimer(() => {
@@ -1785,7 +2537,7 @@
                 mg.state.phaseText = '👆 Your turn! Tap the lights in order!';
                 mg.locked = false;
                 renderSimonMiniGame();
-            }, 420 + seq.length * 640 + 80);
+            }, 420 + seq.length * stepMs + 80);
         }
 
         function tapSimonBulb(bulbId) {
@@ -1812,7 +2564,7 @@
                         scheduleMiniGameTimer(() => {
                             if (!activeMiniGame || activeMiniGame.id !== 'simon') return;
                             mg.state.round++;
-                            mg.state.targetLen = 4;
+                            mg.state.targetLen = mg.state.round2Len;
                             playSimonSequence();
                         }, 650);
                     } else {
@@ -1835,11 +2587,14 @@
             }
         }
 
-        // --- Mini-Game 4: Order the Snowballs ---
-        function makeSortRound(ascending) {
+        // --- Mini-Game 4: Order the Snowballs (Age & Level Adaptive) ---
+        function makeSortRound(ascending, diff) {
+            const d = diff || getDifficultyProfile();
             const nums = new Set();
-            while (nums.size < 5) {
-                nums.add(Math.floor(Math.random() * 48) + 2);
+            const minVal = d.age >= 9 ? 10 : 1;
+            const span = Math.max(d.sortCount + 4, d.sortMax - minVal);
+            while (nums.size < d.sortCount) {
+                nums.add(Math.floor(Math.random() * span) + minVal);
             }
             const shuffled = shuffleArray(Array.from(nums));
             const ordered = shuffled.slice().sort((a, b) => ascending ? a - b : b - a);
@@ -1847,10 +2602,11 @@
         }
 
         function initSortMiniGame() {
+            const diff = activeMiniGame.diff;
             activeMiniGame.state = {
                 round: 1,
                 totalRounds: 2,
-                data: makeSortRound(true)
+                data: makeSortRound(true, diff)
             };
             renderSortMiniGame();
         }
@@ -1897,7 +2653,7 @@
                         scheduleMiniGameTimer(() => {
                             if (!activeMiniGame || activeMiniGame.id !== 'sort') return;
                             mg.state.round++;
-                            mg.state.data = makeSortRound(false);
+                            mg.state.data = makeSortRound(!mg.diff.sortAllowDesc, mg.diff);
                             mg.locked = false;
                             renderSortMiniGame();
                         }, 420);
@@ -1913,8 +2669,9 @@
             }
         }
 
-        // --- Mini-Game 5: Spot the Odd One Out ---
-        function makeOddOneOutRounds() {
+        // --- Mini-Game 5: Spot the Odd One Out (Age & Level Adaptive) ---
+        function makeOddOneOutRounds(diff) {
+            const d = diff || getDifficultyProfile();
             const visualPairs = [
                 ['🎄', '🌵'], ['🎁', '📦'], ['⛄', '🐻‍❄️'], ['🍪', '🥦'],
                 ['🔔', '🎸'], ['❄️', '🔥'], ['🎅', '🤖'], ['⭐', '🌙']
@@ -1932,21 +2689,46 @@
                 big: true
             };
 
-            const findOddNum = Math.random() < 0.5;
-            const evens = shuffleArray([2, 4, 6, 8, 10, 12, 14, 16, 18, 20]);
-            const odds = shuffleArray([3, 5, 7, 9, 11, 13, 15, 17, 19]);
-            const numItems = shuffleArray(
-                findOddNum
-                    ? [{ text: evens[0], odd: false }, { text: evens[1], odd: false }, { text: evens[2], odd: false }, { text: odds[0], odd: true }]
-                    : [{ text: odds[0], odd: false }, { text: odds[1], odd: false }, { text: odds[2], odd: false }, { text: evens[0], odd: true }]
-            );
-            const roundNumber = {
-                prompt: findOddNum ? '🔢 Spot the ODD number! (Not divisible by 2)' : '🔢 Spot the EVEN number! (Divisible by 2)',
-                hint: findOddNum ? 'Hint: Odd numbers end in 1, 3, 5, 7, or 9!' : 'Hint: Even numbers end in 0, 2, 4, 6, or 8!',
-                cols: 'grid-cols-2',
-                items: numItems,
-                big: true
-            };
+            let roundNumber;
+            if (d.oddNumMode === 'multiple') {
+                const mult = d.oddNumMultiples[Math.floor(Math.random() * d.oddNumMultiples.length)];
+                const goodPool = shuffleArray([2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]).slice(0, 3).map(k => k * mult);
+                let badNum = goodPool[0] + 1;
+                while (badNum % mult === 0) badNum++;
+                roundNumber = {
+                    prompt: `🔢 Spot the number that is NOT a multiple of ${mult}!`,
+                    hint: `Three numbers divide evenly by ${mult} — find the one that doesn't!`,
+                    cols: 'grid-cols-2',
+                    items: shuffleArray([
+                        ...goodPool.map(n => ({ text: n, odd: false })),
+                        { text: badNum, odd: true }
+                    ]),
+                    big: true
+                };
+            } else {
+                const findOddNum = Math.random() < 0.5;
+                const maxN = d.oddNumMax || 20;
+                const evensPool = [];
+                const oddsPool = [];
+                for (let n = 2; n <= maxN; n++) {
+                    if (n % 2 === 0) evensPool.push(n);
+                    else oddsPool.push(n);
+                }
+                const evens = shuffleArray(evensPool);
+                const odds = shuffleArray(oddsPool);
+                const numItems = shuffleArray(
+                    findOddNum
+                        ? [{ text: evens[0], odd: false }, { text: evens[1], odd: false }, { text: evens[2], odd: false }, { text: odds[0], odd: true }]
+                        : [{ text: odds[0], odd: false }, { text: odds[1], odd: false }, { text: odds[2], odd: false }, { text: evens[0], odd: true }]
+                );
+                roundNumber = {
+                    prompt: findOddNum ? '🔢 Spot the ODD number!' : '🔢 Spot the EVEN number!',
+                    hint: findOddNum ? 'Hint: Odd numbers end in 1, 3, 5, 7, or 9!' : 'Hint: Even numbers end in 0, 2, 4, 6, or 8!',
+                    cols: 'grid-cols-2',
+                    items: numItems,
+                    big: true
+                };
+            }
 
             const categories = [
                 {
@@ -1992,7 +2774,7 @@
         function initOddOneOutMiniGame() {
             activeMiniGame.state = {
                 roundIdx: 0,
-                rounds: makeOddOneOutRounds()
+                rounds: makeOddOneOutRounds(activeMiniGame.diff)
             };
             renderOddOneOutMiniGame();
         }
@@ -2036,12 +2818,13 @@
             }
         }
 
-        // --- Mini-Game 6: Festive Math Mix (6 Randomized Math Types!) ---
-        function makeMathMixRounds(rawEmoji) {
-            const types = shuffleArray(['count', 'add', 'sub', 'missing', 'double_half', 'sequence']).slice(0, 3);
+        // --- Mini-Game 6: Festive Math Mix (Age 5-10 & Level Adaptive!) ---
+        function makeMathMixRounds(rawEmoji, diff) {
+            const d = diff || getDifficultyProfile();
+            const types = shuffleArray(d.mathTypes).slice(0, 3);
             return types.map(type => {
                 if (type === 'count') {
-                    const n = Math.floor(Math.random() * 8) + 5;
+                    const n = Math.floor(Math.random() * (d.countMax - d.countMin + 1)) + d.countMin;
                     return {
                         prompt: `Count the ${rawEmoji} carefully:`,
                         display: Array(n).fill(rawEmoji).join(' '),
@@ -2050,18 +2833,19 @@
                         hint: 'Count each icon one by one!'
                     };
                 } else if (type === 'add') {
-                    const a = Math.floor(Math.random() * 10) + 4;
-                    const b = Math.floor(Math.random() * 9) + 3;
+                    const a = Math.floor(Math.random() * (d.addMax - d.addMin + 1)) + d.addMin;
+                    const b = Math.floor(Math.random() * (d.addMax - d.addMin + 1)) + d.addMin;
                     return {
                         prompt: '➕ Solve the Festive Sum!',
                         display: `${a} + ${b} = ?`,
                         displayClass: 'text-3xl sm:text-4xl',
                         answer: a + b,
-                        hint: 'Count up from the bigger number!'
+                        hint: 'Add the tens and ones carefully!'
                     };
                 } else if (type === 'sub') {
-                    const a = Math.floor(Math.random() * 9) + 10;
-                    const b = Math.floor(Math.random() * 7) + 2;
+                    const a = Math.floor(Math.random() * (d.subMax - d.subMin + 1)) + d.subMin;
+                    const maxB = Math.max(2, Math.min(a - 1, Math.round(a * 0.65)));
+                    const b = Math.floor(Math.random() * (maxB - 1)) + 1;
                     return {
                         prompt: '➖ Solve the Cozy Subtraction!',
                         display: `${a} − ${b} = ?`,
@@ -2070,8 +2854,9 @@
                         hint: 'Try counting backward to subtract!'
                     };
                 } else if (type === 'missing') {
-                    const a = Math.floor(Math.random() * 8) + 3;
-                    const miss = Math.floor(Math.random() * 8) + 2;
+                    const maxM = d.missingMax || 10;
+                    const a = Math.floor(Math.random() * (maxM - 2)) + 2;
+                    const miss = Math.floor(Math.random() * (maxM - 1)) + 2;
                     return {
                         prompt: '❓ Find the Missing Number!',
                         display: `${a} + ? = ${a + miss}`,
@@ -2080,8 +2865,9 @@
                         hint: `How many more do you add to ${a} to reach ${a + miss}?`
                     };
                 } else if (type === 'double_half') {
+                    const maxD = d.doubleMax || 10;
                     if (Math.random() < 0.5) {
-                        const n = Math.floor(Math.random() * 8) + 3;
+                        const n = Math.floor(Math.random() * (maxD - 2)) + 2;
                         return {
                             prompt: '✨ Double this number!',
                             display: `Double ${n} = ?`,
@@ -2090,7 +2876,7 @@
                             hint: `Double means ${n} + ${n}!`
                         };
                     } else {
-                        const half = Math.floor(Math.random() * 8) + 3;
+                        const half = Math.floor(Math.random() * (maxD - 2)) + 2;
                         return {
                             prompt: '✂️ Find half of this number!',
                             display: `Half of ${half * 2} = ?`,
@@ -2099,9 +2885,49 @@
                             hint: `Split ${half * 2} into two equal parts!`
                         };
                     }
+                } else if (type === 'mult') {
+                    const a = d.multA[Math.floor(Math.random() * d.multA.length)];
+                    const b = Math.floor(Math.random() * (d.multBMax - 2)) + 2;
+                    return {
+                        prompt: '✖️ Multiply the Snowflake Groups!',
+                        display: `${a} × ${b} = ?`,
+                        displayClass: 'text-3xl sm:text-4xl',
+                        answer: a * b,
+                        hint: `Think of ${b} groups of ${a}!`
+                    };
+                } else if (type === 'div') {
+                    const div = d.divDivisors[Math.floor(Math.random() * d.divDivisors.length)];
+                    const quot = Math.floor(Math.random() * (d.divQuotMax - 2)) + 2;
+                    return {
+                        prompt: '➗ Share the Treats Equally!',
+                        display: `${div * quot} ÷ ${div} = ?`,
+                        displayClass: 'text-3xl sm:text-4xl',
+                        answer: quot,
+                        hint: `What times ${div} equals ${div * quot}?`
+                    };
+                } else if (type === 'missing_factor') {
+                    const a = d.multA[Math.floor(Math.random() * d.multA.length)];
+                    const b = Math.floor(Math.random() * (d.multBMax - 2)) + 2;
+                    return {
+                        prompt: '❓ Find the Missing Factor!',
+                        display: `? × ${a} = ${a * b}`,
+                        displayClass: 'text-3xl sm:text-4xl',
+                        answer: b,
+                        hint: `How many ${a}s make ${a * b}?`
+                    };
+                } else if (type === 'two_step') {
+                    const a = Math.floor(Math.random() * 6) + 3;
+                    const b = Math.floor(Math.random() * 6) + 2;
+                    const c = Math.floor(Math.random() * 12) + 3;
+                    return {
+                        prompt: '🧩 Solve Both Steps!',
+                        display: `(${a} × ${b}) + ${c} = ?`,
+                        displayClass: 'text-2xl sm:text-3xl',
+                        answer: a * b + c,
+                        hint: `First solve ${a} × ${b}, then add ${c}!`
+                    };
                 } else {
-                    const stepOptions = [2, 3, 5, 10];
-                    const step = stepOptions[Math.floor(Math.random() * stepOptions.length)];
+                    const step = d.seqSteps[Math.floor(Math.random() * d.seqSteps.length)];
                     const start = (Math.floor(Math.random() * 4) + 1) * step;
                     return {
                         prompt: '🌟 Complete the Number Pattern!',
@@ -2117,7 +2943,7 @@
         function initMathMixMiniGame() {
             activeMiniGame.state = {
                 roundIdx: 0,
-                rounds: makeMathMixRounds(activeMiniGame.rawEmoji)
+                rounds: makeMathMixRounds(activeMiniGame.rawEmoji, activeMiniGame.diff)
             };
             renderMathMixMiniGame();
         }
@@ -2186,10 +3012,10 @@
                 document.getElementById('craft-modal').classList.add('hidden');
                 clearMovementInputs();
                 heroes[activeLeader].position.set(st.x, 0, st.z + 5.2);
-                spawnRawIngredients();
+                const field = CROP_FIELDS[c.fieldId];
                 renderCureChecklist();
-                updateMissionUI(`Oops! Go find ${c.rawEmoji} ${c.rawName} in the snowy woods again!`, c.rawEmoji);
-                showToast(`💔 3 wrong answers! You lost ${c.rawEmoji} ${c.rawName} — go get it again!`);
+                updateMissionUI(`Oops! Harvest ${c.rawEmoji} ${c.rawName} at ${field.name} again!`, c.rawEmoji);
+                showToast(`💔 3 wrong answers! You lost ${c.rawEmoji} ${c.rawName} — go harvest it again!`);
                 return true;
             } else {
                 playSound('wrong');
@@ -2244,7 +3070,8 @@
                 const nextRaw = cureStates.find(item => !item.isGathered);
                 const nextStation = cureStates.find(item => item.isGathered && !item.isCrafted);
                 if (nextRaw) {
-                    updateMissionUI(`Next: Gather ${nextRaw.rawEmoji} ${nextRaw.rawName} in the snowy woods!`, nextRaw.rawEmoji);
+                    const field = CROP_FIELDS[nextRaw.fieldId];
+                    updateMissionUI(`Next: Harvest ${nextRaw.rawEmoji} ${nextRaw.rawName} at ${field.name}!`, nextRaw.rawEmoji);
                 } else if (nextStation) {
                     const st = STATIONS[nextStation.station];
                     updateMissionUI(`Next: Go inside the ${st.emoji} ${st.name} to make ${nextStation.craftedName}!`, st.emoji);
@@ -2273,10 +3100,10 @@
                 missionPhase = 'gather_and_craft';
                 clearMovementInputs();
                 heroes[activeLeader].position.set(HOSPITAL_POS.x, 0, 5.8);
-                spawnRawIngredients();
+                const lostField = CROP_FIELDS[lostCure.fieldId];
                 renderCureChecklist();
-                updateMissionUI(`Oops! Go gather ${lostCure.rawEmoji} ${lostCure.rawName} again!`, lostCure.rawEmoji);
-                showToast(`💔 3 wrong answers! ${lostCure.craftedEmoji} ${lostCure.craftedName} spilled — go get ${lostCure.rawEmoji} ${lostCure.rawName} again!`);
+                updateMissionUI(`Oops! Harvest ${lostCure.rawEmoji} ${lostCure.rawName} at ${lostField.name} again!`, lostCure.rawEmoji);
+                showToast(`💔 3 wrong answers! ${lostCure.craftedEmoji} ${lostCure.craftedName} spilled — harvest ${lostCure.rawEmoji} again!`);
                 return true;
             } else {
                 playSound('wrong');
@@ -2332,18 +3159,17 @@
             starsEarned++;
             document.getElementById('star-count').textContent = starsEarned;
 
-            // Upgrade Hospital Level & Plaza
-            if (starsEarned >= 1) {
-                plazaTree.visible = true;
-                document.getElementById('hospital-level-text').textContent = `Lvl ${starsEarned + 1} Festive Clinic`;
-            }
+            // Upgrade Hospital Level, Multi-Story Expansion (Every 5 Levels!), & Crop Timers
+            const prevStories = builtHospitalExtraStories;
+            updateHospitalVisuals(true);
+            const justExpanded = builtHospitalExtraStories > prevStories;
 
             // Move Healed Patient into the Big Recovery Playpen Next to the Hospital!
             const pData = PATIENTS[currentPatientIndex % PATIENTS.length];
             const healedCopy = createAnimalMesh(pData.type, pData.color, pData.bellyColor, 0.88, false);
             const idx = healedPlaypenAnimals.length;
-            const ringRadius = Math.min(PLAYPEN_RADIUS - 1.1, 1.3 + idx * 0.55);
-            const angle = idx * 1.45;
+            const ringRadius = Math.min(PLAYPEN_RADIUS - 1.0, 1.0 + Math.sqrt((idx % 18) + 1) * 0.95);
+            const angle = idx * 2.39996;
             healedCopy.position.set(
                 PLAYPEN_CENTER.x + Math.cos(angle) * ringRadius,
                 0,
@@ -2352,12 +3178,101 @@
             scene.add(healedCopy);
             healedPlaypenAnimals.push({ mesh: healedCopy, phase: idx * 0.9 });
 
-            showToast(`${stickerEmoji} ${pData.name} is all better and dancing in the Playpen!`);
+            if (!justExpanded) {
+                showToast(`${stickerEmoji} ${pData.name} is all better! Hospital is now Level ${getHospitalLevel()}!`);
+            }
 
             currentPatientIndex++;
             setTimeout(() => {
                 spawnCurrentPatient();
             }, 900);
+        }
+
+        // --- Crop Field Growth Speed-Up Mini-Game Modal ---
+        function updateSpeedUpLives() {
+            const left = Math.max(0, MAX_CHALLENGE_MISTAKES - speedUpMistakes);
+            document.getElementById('speedup-lives').textContent =
+                `Tries left: ${'❤️'.repeat(left)}${'💔'.repeat(speedUpMistakes)}`;
+        }
+
+        function closeSpeedUpModal() {
+            clearMiniGameTimers();
+            activeMiniGame = null;
+            activeSpeedUpFieldId = null;
+            document.getElementById('speedup-modal').classList.add('hidden');
+            clearMovementInputs();
+        }
+
+        function handleSpeedUpMistake(hintMsg) {
+            speedUpMistakes++;
+            updateSpeedUpLives();
+            if (speedUpMistakes >= MAX_CHALLENGE_MISTAKES) {
+                playSound('fail');
+                const fieldId = activeSpeedUpFieldId;
+                closeSpeedUpModal();
+                if (fieldId && CROP_FIELDS[fieldId]) {
+                    const f = CROP_FIELDS[fieldId];
+                    heroes[activeLeader].position.set(f.x, 0, f.z + 6.4);
+                }
+                showToast('💔 3 wrong answers! Growth boost fizzled — step back in to try again!');
+                return true;
+            } else {
+                playSound('wrong');
+                const left = MAX_CHALLENGE_MISTAKES - speedUpMistakes;
+                showToast(`${hintMsg} (${left} ${left === 1 ? 'try' : 'tries'} left)`);
+                return false;
+            }
+        }
+
+        function openNearbyCropSpeedUp() {
+            if (!nearbyGrowingFieldId) return;
+            const rt = cropFieldRuntime[nearbyGrowingFieldId];
+            if (!rt || rt.remainingSec <= 0) return;
+            if (!document.getElementById('speedup-modal').classList.contains('hidden')) return;
+
+            activeSpeedUpFieldId = nearbyGrowingFieldId;
+            speedUpMistakes = 0;
+            updateSpeedUpLives();
+
+            const boostSec = Math.max(150, Math.ceil(rt.totalSec * 0.5));
+            document.getElementById('speedup-field-badge').textContent = `${rt.cfg.emoji} ${rt.cfg.name}`;
+            document.getElementById('speedup-title').textContent = `Speed Up ${rt.cfg.cropName}!`;
+            document.getElementById('speedup-subtitle').textContent =
+                `Win to knock ${formatTimer(boostSec)} off the timer (${formatTimer(rt.remainingSec)} left)!`;
+
+            document.getElementById('crop-speedup-bar').classList.add('hidden');
+            document.getElementById('speedup-modal').classList.remove('hidden');
+            clearMovementInputs();
+
+            startRandomMiniGame({
+                containerId: 'speedup-game-body',
+                badgeId: 'speedup-game-badge',
+                accent: 'emerald',
+                rawEmoji: rt.cfg.emoji,
+                onWin: completeCropSpeedUp,
+                onMistake: handleSpeedUpMistake
+            });
+        }
+
+        function completeCropSpeedUp() {
+            const fieldId = activeSpeedUpFieldId;
+            closeSpeedUpModal();
+            if (!fieldId || !cropFieldRuntime[fieldId]) return;
+            const rt = cropFieldRuntime[fieldId];
+            const boostSec = Math.max(150, Math.ceil(rt.totalSec * 0.5));
+            rt.remainingSec = Math.max(0, rt.remainingSec - boostSec);
+            rt.lastDrawnKey = '';
+            drawCropFieldSign(rt);
+            playSound('fanfare');
+
+            if (rt.remainingSec <= 0) {
+                showToast(`⚡🌱 ${rt.cfg.emoji} ${rt.cfg.cropName} finished growing — READY to harvest!`);
+            } else {
+                showToast(`⚡ Sped up ${rt.cfg.name} by ${formatTimer(boostSec)}! (${formatTimer(rt.remainingSec)} left)`);
+            }
+            if (missionPhase === 'gather_and_craft') {
+                renderCureChecklist();
+            }
         }
 
         // ==========================================
@@ -2369,6 +3284,7 @@
             }
             keysPressed[e.code] = true;
             if (e.code === 'Space') triggerHeroPower();
+            if (e.code === 'KeyE' && nearbyGrowingFieldId) openNearbyCropSpeedUp();
         });
 
         window.addEventListener('keyup', (e) => {
@@ -2399,6 +3315,7 @@
             if (!document.getElementById('welcome-modal').classList.contains('hidden')) return;
             if (!document.getElementById('craft-modal').classList.contains('hidden')) return;
             if (!document.getElementById('healing-modal').classList.contains('hidden')) return;
+            if (!document.getElementById('speedup-modal').classList.contains('hidden')) return;
 
             ensureAudio();
             const rect = renderer.domElement.getBoundingClientRect();
@@ -2421,22 +3338,36 @@
         const minimapCanvas = document.getElementById('minimap-canvas');
         const mCtx = minimapCanvas.getContext('2d');
 
+        function drawMinimapIcon(mx, my, bgColor, borderColor, emoji, radius = 9, fontSize = 11) {
+            mCtx.fillStyle = bgColor;
+            mCtx.beginPath();
+            mCtx.arc(mx, my, radius, 0, Math.PI * 2);
+            mCtx.fill();
+            mCtx.strokeStyle = borderColor;
+            mCtx.lineWidth = 1.6;
+            mCtx.stroke();
+            mCtx.font = `${fontSize}px sans-serif`;
+            mCtx.textAlign = 'center';
+            mCtx.textBaseline = 'middle';
+            mCtx.fillText(emoji, mx, my + 0.5);
+        }
+
         function drawMinimap(timeSec) {
             const w = minimapCanvas.width;
             const h = minimapCanvas.height;
             const cx = w / 2;
             const cy = h / 2;
-            const scale = (w / 2 - 8) / WORLD_LIMIT;
+            const scale = (w / 2 - 12) / WORLD_LIMIT;
 
             mCtx.clearRect(0, 0, w, h);
 
-            // Snowy background
+            // Snowy night background
             mCtx.fillStyle = '#0f172a';
             mCtx.fillRect(0, 0, w, h);
 
-            // Roads
+            // Cardinal village roads
             mCtx.strokeStyle = '#334155';
-            mCtx.lineWidth = 4;
+            mCtx.lineWidth = 5;
             mCtx.beginPath();
             mCtx.moveTo(cx - 56 * scale, cy);
             mCtx.lineTo(cx + 56 * scale, cy);
@@ -2447,76 +3378,114 @@
             // Woodland Brook & Wooden Bridges
             const riverX = cx + RIVER_X * scale;
             mCtx.strokeStyle = '#38bdf8';
-            mCtx.lineWidth = 3.5;
+            mCtx.lineWidth = 4.5;
             mCtx.beginPath();
             mCtx.moveTo(riverX, 6);
             mCtx.lineTo(riverX, h - 6);
             mCtx.stroke();
 
             mCtx.fillStyle = '#b45309';
+            mCtx.strokeStyle = '#fde68a';
+            mCtx.lineWidth = 1;
             BRIDGES_Z.forEach(bz => {
-                mCtx.fillRect(riverX - 3.5, cy + bz * scale - 3, 7, 6);
+                mCtx.fillRect(riverX - 5, cy + bz * scale - 4, 10, 8);
+                mCtx.strokeRect(riverX - 5, cy + bz * scale - 4, 10, 8);
             });
 
-            // Frozen Pond
-            mCtx.fillStyle = 'rgba(56, 189, 248, 0.35)';
+            // Slippery Frozen Ice Pond with snowflake icon
+            const pondX = cx + POND_CENTER.x * scale;
+            const pondY = cy + POND_CENTER.z * scale;
+            mCtx.fillStyle = 'rgba(56, 189, 248, 0.45)';
             mCtx.beginPath();
-            mCtx.arc(cx + POND_CENTER.x * scale, cy + POND_CENTER.z * scale, POND_RADIUS * scale, 0, Math.PI * 2);
+            mCtx.arc(pondX, pondY, POND_RADIUS * scale, 0, Math.PI * 2);
             mCtx.fill();
+            mCtx.strokeStyle = '#bae6fd';
+            mCtx.lineWidth = 1.5;
+            mCtx.stroke();
+            mCtx.font = '11px sans-serif';
+            mCtx.textAlign = 'center';
+            mCtx.textBaseline = 'middle';
+            mCtx.fillText('❄️', pondX, pondY + 0.5);
+
+            // 4 Crop Fields with actual crop emojis (green ring = ready, amber = growing)
+            Object.values(cropFieldRuntime).forEach(rt => {
+                const ready = rt.remainingSec <= 0;
+                const fx = cx + rt.cfg.x * scale;
+                const fy = cy + rt.cfg.z * scale;
+                drawMinimapIcon(
+                    fx, fy,
+                    ready ? '#065f46' : '#78350f',
+                    ready ? '#34d399' : '#fbbf24',
+                    rt.cfg.emoji,
+                    9.5, 11
+                );
+            });
+
+            // 4 Crafting Stations with recognizable shop emojis
+            const stationColors = { bakery: '#b45309', factory: '#0369a1', post: '#b91c1c', cafe: '#92400e' };
+            const stationBorders = { bakery: '#fbbf24', factory: '#7dd3fc', post: '#fda4af', cafe: '#fdba74' };
+            Object.values(STATIONS).forEach(st => {
+                drawMinimapIcon(
+                    cx + st.x * scale,
+                    cy + st.z * scale,
+                    stationColors[st.id],
+                    stationBorders[st.id],
+                    st.emoji,
+                    10, 12
+                );
+            });
 
             // Central Hospital
-            mCtx.fillStyle = '#ef4444';
-            mCtx.fillRect(cx - 5, cy - 5, 10, 10);
+            drawMinimapIcon(cx, cy, '#dc2626', '#ffffff', '🏥', 11, 13);
 
-            // 4 Crafting Stations
-            const stationColors = { bakery: '#f59e0b', factory: '#38bdf8', post: '#f43f5e', cafe: '#d97706' };
-            Object.values(STATIONS).forEach(st => {
-                mCtx.fillStyle = stationColors[st.id];
-                mCtx.beginPath();
-                mCtx.arc(cx + st.x * scale, cy + st.z * scale, 4.5, 0, Math.PI * 2);
-                mCtx.fill();
-            });
+            const pulse = 11 + Math.sin(timeSec * 6) * 2.5;
 
-            const pulse = 3.5 + Math.sin(timeSec * 6) * 1.5;
-
-            // Active Objective Marker
+            // Active Objective Highlight Ring / Marker
             if (missionPhase === 'find_patient' && patientMesh) {
-                mCtx.fillStyle = '#fb7185';
-                mCtx.beginPath();
-                mCtx.arc(cx + patientMesh.position.x * scale, cy + patientMesh.position.z * scale, pulse, 0, Math.PI * 2);
-                mCtx.fill();
-            } else if (missionPhase === 'bring_to_hospital' || missionPhase === 'return_to_heal') {
+                const px = cx + patientMesh.position.x * scale;
+                const py = cy + patientMesh.position.z * scale;
                 mCtx.strokeStyle = '#fb7185';
                 mCtx.lineWidth = 2.5;
                 mCtx.beginPath();
-                mCtx.arc(cx, cy, pulse + 4, 0, Math.PI * 2);
+                mCtx.arc(px, py, pulse, 0, Math.PI * 2);
+                mCtx.stroke();
+                drawMinimapIcon(px, py, '#be123c', '#fda4af', '🐾', 8.5, 10);
+            } else if (missionPhase === 'bring_to_hospital' || missionPhase === 'return_to_heal') {
+                mCtx.strokeStyle = '#fb7185';
+                mCtx.lineWidth = 3;
+                mCtx.beginPath();
+                mCtx.arc(cx, cy, pulse + 3, 0, Math.PI * 2);
                 mCtx.stroke();
             } else if (missionPhase === 'gather_and_craft') {
                 cureStates.forEach(c => {
                     if (!c.isGathered) {
-                        mCtx.fillStyle = '#facc15';
+                        const field = CROP_FIELDS[c.fieldId];
+                        mCtx.strokeStyle = '#facc15';
+                        mCtx.lineWidth = 3;
                         mCtx.beginPath();
-                        mCtx.arc(cx + c.rawPos.x * scale, cy + c.rawPos.z * scale, pulse, 0, Math.PI * 2);
-                        mCtx.fill();
+                        mCtx.arc(cx + field.x * scale, cy + field.z * scale, pulse + 1.5, 0, Math.PI * 2);
+                        mCtx.stroke();
                     } else if (!c.isCrafted) {
                         const st = STATIONS[c.station];
                         mCtx.strokeStyle = '#34d399';
-                        mCtx.lineWidth = 2.5;
+                        mCtx.lineWidth = 3;
                         mCtx.beginPath();
-                        mCtx.arc(cx + st.padX * scale, cy + st.padZ * scale, pulse + 3, 0, Math.PI * 2);
+                        mCtx.arc(cx + st.padX * scale, cy + st.padZ * scale, pulse + 2, 0, Math.PI * 2);
                         mCtx.stroke();
                     }
                 });
             }
 
-            // Squad Dot
+            // Squad Dot (Bright Blue with White Ring)
             const leader = heroes[activeLeader];
+            const lx = cx + leader.position.x * scale;
+            const ly = cy + leader.position.z * scale;
             mCtx.fillStyle = '#38bdf8';
             mCtx.beginPath();
-            mCtx.arc(cx + leader.position.x * scale, cy + leader.position.z * scale, 4, 0, Math.PI * 2);
+            mCtx.arc(lx, ly, 5.2, 0, Math.PI * 2);
             mCtx.fill();
             mCtx.strokeStyle = '#ffffff';
-            mCtx.lineWidth = 1.5;
+            mCtx.lineWidth = 2;
             mCtx.stroke();
         }
 
@@ -2570,33 +3539,50 @@
 
             if (catDashTimer > 0) catDashTimer -= dt;
 
+            // Update Crop Field Growth Timers & Overhead Indicators (always tick once game started)
+            const welcomeClosed = document.getElementById('welcome-modal').classList.contains('hidden');
+            updateCropFields(dt, timeSec, welcomeClosed);
+
             // Squad Movement (Only when modals are closed)
             const modalOpen =
-                !document.getElementById('welcome-modal').classList.contains('hidden') ||
+                !welcomeClosed ||
                 !document.getElementById('craft-modal').classList.contains('hidden') ||
-                !document.getElementById('healing-modal').classList.contains('hidden');
+                !document.getElementById('healing-modal').classList.contains('hidden') ||
+                !document.getElementById('speedup-modal').classList.contains('hidden');
 
             const leader = heroes[activeLeader];
 
             if (!modalOpen) {
+                const onPondNow = Math.hypot(leader.position.x - POND_CENTER.x, leader.position.z - POND_CENTER.z) < POND_RADIUS;
+                if (!onPondNow) {
+                    iceSlideDir = null;
+                }
+
                 let moveX = 0;
                 let moveZ = 0;
 
-                if (keysPressed['ArrowUp'] || keysPressed['KeyW']) moveZ -= 1;
-                if (keysPressed['ArrowDown'] || keysPressed['KeyS']) moveZ += 1;
-                if (keysPressed['ArrowLeft'] || keysPressed['KeyA']) moveX -= 1;
-                if (keysPressed['ArrowRight'] || keysPressed['KeyD']) moveX += 1;
-
-                if (moveX !== 0 || moveZ !== 0) {
+                if (onPondNow && iceSlideDir) {
+                    // Locked into a straight-line ice slide until reaching the edge of the ice patch!
+                    moveX = iceSlideDir.x;
+                    moveZ = iceSlideDir.z;
                     targetWaypoint = null;
-                } else if (targetWaypoint) {
-                    const dx = targetWaypoint.x - leader.position.x;
-                    const dz = targetWaypoint.z - leader.position.z;
-                    if (Math.hypot(dx, dz) > 0.35) {
-                        moveX = dx;
-                        moveZ = dz;
-                    } else {
+                } else {
+                    if (keysPressed['ArrowUp'] || keysPressed['KeyW']) moveZ -= 1;
+                    if (keysPressed['ArrowDown'] || keysPressed['KeyS']) moveZ += 1;
+                    if (keysPressed['ArrowLeft'] || keysPressed['KeyA']) moveX -= 1;
+                    if (keysPressed['ArrowRight'] || keysPressed['KeyD']) moveX += 1;
+
+                    if (moveX !== 0 || moveZ !== 0) {
                         targetWaypoint = null;
+                    } else if (targetWaypoint) {
+                        const dx = targetWaypoint.x - leader.position.x;
+                        const dz = targetWaypoint.z - leader.position.z;
+                        if (Math.hypot(dx, dz) > 0.35) {
+                            moveX = dx;
+                            moveZ = dz;
+                        } else {
+                            targetWaypoint = null;
+                        }
                     }
                 }
 
@@ -2605,9 +3591,15 @@
                     moveX /= len;
                     moveZ /= len;
 
-                    // Faster glide on the Frozen Pond or during Cat Dash!
-                    const onPond = Math.hypot(leader.position.x - POND_CENTER.x, leader.position.z - POND_CENTER.z) < POND_RADIUS;
-                    const speed = (onPond ? 14.5 : 10.5) * (catDashTimer > 0 ? 1.4 : 1.0);
+                    // If we just stepped onto the ice patch (or pushed off while stopped on it), lock the straight slide direction!
+                    if (onPondNow && !iceSlideDir) {
+                        iceSlideDir = { x: moveX, z: moveZ };
+                        targetWaypoint = null;
+                        playSound('slide');
+                    }
+
+                    const isSliding = onPondNow && !!iceSlideDir;
+                    const speed = (isSliding ? 17.5 : 10.5) * (catDashTimer > 0 ? 1.4 : 1.0);
 
                     const nextX = Math.max(-WORLD_LIMIT, Math.min(WORLD_LIMIT, leader.position.x + moveX * speed * dt));
                     const nextZ = Math.max(-WORLD_LIMIT, Math.min(WORLD_LIMIT, leader.position.z + moveZ * speed * dt));
@@ -2627,10 +3619,22 @@
                     }
 
                     if (!blocked) {
+                        const willBeOnPond = Math.hypot(nextX - POND_CENTER.x, nextZ - POND_CENTER.z) < POND_RADIUS;
+                        if (!onPondNow && willBeOnPond && !iceSlideDir) {
+                            iceSlideDir = { x: moveX, z: moveZ };
+                            targetWaypoint = null;
+                            playSound('slide');
+                        } else if (onPondNow && !willBeOnPond) {
+                            iceSlideDir = null;
+                        }
+
                         leader.position.x = nextX;
                         leader.position.z = nextZ;
                         leader.rotation.y = Math.atan2(moveX, moveZ);
-                        leader.position.y = Math.abs(Math.sin(timeSec * 12)) * 0.22;
+                        leader.position.y = isSliding ? 0.08 : Math.abs(Math.sin(timeSec * 12)) * 0.22;
+                    } else if (isSliding) {
+                        // Stop sliding if we bump into an obstacle or boundary
+                        iceSlideDir = null;
                     }
                 } else {
                     leader.position.y = 0;
@@ -2660,12 +3664,15 @@
                 lanternMesh.position.set(leader.position.x + 0.55, leader.position.y + 1.35, leader.position.z + 0.45);
                 squadLanternLight.position.set(leader.position.x, 3.2, leader.position.z);
 
-                // Dollhouse Roof Transparency When Inside Hospital or Crafting Stations
-                const insideHospital = Math.abs(leader.position.x) < 5.8 && leader.position.z > -4.8 && leader.position.z < 5.4;
+                // Dollhouse Roof & Upper-Story Transparency When Inside Hospital or Crafting Stations
+                const hScale = hospitalGroup.scale.x || 1;
+                const insideHospital = Math.abs(leader.position.x) < 5.8 * hScale && leader.position.z > -4.8 * hScale && leader.position.z < 5.4 * hScale;
                 const targetRoofOpacity = insideHospital ? 0.0 : 1.0;
                 const targetFrontOpacity = insideHospital ? 0.14 : 1.0;
                 roofMat.opacity += (targetRoofOpacity - roofMat.opacity) * 0.2;
                 roofTrimMat.opacity += (targetRoofOpacity - roofTrimMat.opacity) * 0.2;
+                upperStoryMat.opacity += (targetRoofOpacity - upperStoryMat.opacity) * 0.2;
+                upperWindowMat.opacity += (targetRoofOpacity - upperWindowMat.opacity) * 0.2;
                 frontWallMat.opacity += (targetFrontOpacity - frontWallMat.opacity) * 0.2;
                 hospitalRoofGroup.visible = roofMat.opacity > 0.04;
 
@@ -2703,30 +3710,33 @@
                         patientMesh.position.set(HEALING_BED_POS.x, 0.55, HEALING_BED_POS.z);
                         missionPhase = 'gather_and_craft';
                         playSound('fanfare');
-                        spawnRawIngredients();
                         renderCureChecklist();
                         const firstCure = cureStates[0];
-                        showToast(`🦌 Nurse Reindeer tucked ${pData.name} in! Gather cures first!`);
-                        updateMissionUI(`Gather ${firstCure.rawEmoji} ${firstCure.rawName} in the snowy woods!`, firstCure.rawEmoji);
+                        const firstField = CROP_FIELDS[firstCure.fieldId];
+                        showToast(`🦌 Nurse Reindeer asks for crops! Harvest ${firstCure.rawEmoji} at ${firstField.name}!`);
+                        updateMissionUI(`Harvest ${firstCure.rawEmoji} ${firstCure.rawName} from ${firstField.name}!`, firstCure.rawEmoji);
                     }
                 } else if (missionPhase === 'gather_and_craft') {
-                    // Spin Raw Ingredient Orbs & Check Pickup
-                    for (let i = rawIngredientMeshes.length - 1; i >= 0; i--) {
-                        const item = rawIngredientMeshes[i];
-                        item.mesh.rotation.y += dt * 2.5;
-                        if (Math.hypot(leader.position.x - item.x, leader.position.z - item.z) < 2.3) {
-                            const c = cureStates[item.cureIdx];
+                    // Check Harvesting Ready Crops from Crop Fields
+                    cureStates.forEach(c => {
+                        if (c.isGathered) return;
+                        const rt = cropFieldRuntime[c.fieldId];
+                        if (!rt || rt.remainingSec > 0) return;
+                        if (Math.hypot(leader.position.x - rt.cfg.x, leader.position.z - rt.cfg.z) < rt.cfg.radius) {
                             c.isGathered = true;
-                            scene.remove(item.mesh);
-                            rawIngredientMeshes.splice(i, 1);
+                            const refillSec = getCropRefillDurationSec();
+                            rt.totalSec = refillSec;
+                            rt.remainingSec = refillSec;
+                            rt.lastDrawnKey = '';
+                            drawCropFieldSign(rt);
                             playSound('pickup');
                             renderCureChecklist();
 
                             const st = STATIONS[c.station];
-                            showToast(`✨ Found ${c.rawEmoji} ${c.rawName}! Go inside ${st.emoji} ${st.name}!`);
+                            showToast(`🧺 Harvested ${c.rawEmoji} ${c.rawName}! Go inside ${st.emoji} ${st.name}!`);
                             updateMissionUI(`Go inside ${st.emoji} ${st.name} to craft ${c.craftedName}!`, st.emoji);
                         }
-                    }
+                    });
 
                     // Check Crafting Station Pads
                     cureStates.forEach((c, idx) => {
@@ -2742,6 +3752,34 @@
                         openHealingModal();
                     }
                 }
+
+                // Check Proximity to Any Growing Crop Field (Show Speed-Up Mini-Game Button!)
+                let closestGrowing = null;
+                let closestDist = Infinity;
+                Object.values(cropFieldRuntime).forEach(rt => {
+                    if (rt.remainingSec > 0) {
+                        const d = Math.hypot(leader.position.x - rt.cfg.x, leader.position.z - rt.cfg.z);
+                        if (d < rt.cfg.radius + 1.4 && d < closestDist) {
+                            closestDist = d;
+                            closestGrowing = rt;
+                        }
+                    }
+                });
+                const speedBar = document.getElementById('crop-speedup-bar');
+                if (closestGrowing) {
+                    nearbyGrowingFieldId = closestGrowing.cfg.id;
+                    const labelEl = document.getElementById('crop-speedup-label');
+                    const nextLabel = `Speed Up ${closestGrowing.cfg.emoji} ${closestGrowing.cfg.name} (${formatTimer(closestGrowing.remainingSec)})`;
+                    if (labelEl.textContent !== nextLabel) {
+                        labelEl.textContent = nextLabel;
+                    }
+                    speedBar.classList.remove('hidden');
+                } else {
+                    nearbyGrowingFieldId = null;
+                    speedBar.classList.add('hidden');
+                }
+            } else {
+                document.getElementById('crop-speedup-bar').classList.add('hidden');
             }
 
             // Smooth Camera Follow
