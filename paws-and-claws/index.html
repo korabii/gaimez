@@ -1340,6 +1340,295 @@
         ].forEach(([lx, lz]) => createCandyLamp(lx, lz));
 
         // ==========================================
+        // 5B. EXTRA CHRISTMAS DECORATIONS (Snowmen, Gifts, Candy Canes, Garlands, Sleigh & Starry Sky!)
+        // ==========================================
+        const twinkleLights = [];
+        const fairyLightMats = [
+            new THREE.MeshBasicMaterial({ color: 0xef4444 }),
+            new THREE.MeshBasicMaterial({ color: 0xfacc15 }),
+            new THREE.MeshBasicMaterial({ color: 0x22c55e }),
+            new THREE.MeshBasicMaterial({ color: 0x38bdf8 }),
+            new THREE.MeshBasicMaterial({ color: 0xf472b6 })
+        ];
+
+        // Starry Winter Night Sky
+        const skyStarGeo = new THREE.BufferGeometry();
+        const SKY_STARS = 180;
+        const skyStarPos = new Float32Array(SKY_STARS * 3);
+        for (let i = 0; i < SKY_STARS; i++) {
+            const ang = Math.random() * Math.PI * 2;
+            const dist = 55 + Math.random() * 90;
+            skyStarPos[i * 3] = Math.cos(ang) * dist;
+            skyStarPos[i * 3 + 1] = 28 + Math.random() * 42;
+            skyStarPos[i * 3 + 2] = Math.sin(ang) * dist;
+        }
+        skyStarGeo.setAttribute('position', new THREE.BufferAttribute(skyStarPos, 3));
+        scene.add(new THREE.Points(
+            skyStarGeo,
+            new THREE.PointsMaterial({ color: 0xfef9c3, size: 0.75, transparent: true, opacity: 0.9 })
+        ));
+
+        // Cheerful Snowmen with Top Hats, Scarves & Carrot Noses
+        const coalMat = new THREE.MeshBasicMaterial({ color: 0x0f172a });
+        const carrotMat = new THREE.MeshLambertMaterial({ color: 0xf97316 });
+        const scarfRedMat = new THREE.MeshLambertMaterial({ color: 0xdc2626 });
+
+        function createSnowman(x, z, rotY = 0) {
+            const sm = new THREE.Group();
+            sm.position.set(x, 0, z);
+            sm.rotation.y = rotY;
+
+            const bot = new THREE.Mesh(new THREE.SphereGeometry(0.82, 12, 12), snowCapMat);
+            bot.position.y = 0.75;
+            const mid = new THREE.Mesh(new THREE.SphereGeometry(0.6, 12, 12), snowCapMat);
+            mid.position.y = 1.82;
+            const head = new THREE.Mesh(new THREE.SphereGeometry(0.42, 12, 12), snowCapMat);
+            head.position.y = 2.68;
+
+            // Cozy red scarf
+            const scarf = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.1, 6, 12), scarfRedMat);
+            scarf.rotation.x = Math.PI / 2;
+            scarf.position.y = 2.28;
+            const scarfTail = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.55, 0.1), scarfRedMat);
+            scarfTail.position.set(0.32, 2.02, 0.28);
+            scarfTail.rotation.z = -0.25;
+
+            // Carrot nose & coal eyes/buttons
+            const nose = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.42, 7), carrotMat);
+            nose.rotation.x = Math.PI / 2;
+            nose.position.set(0, 2.68, 0.56);
+            [-0.14, 0.14].forEach(ex => {
+                const eye = new THREE.Mesh(new THREE.SphereGeometry(0.055, 6, 6), coalMat);
+                eye.position.set(ex, 2.78, 0.37);
+                sm.add(eye);
+            });
+            [1.62, 1.85, 2.08].forEach(by => {
+                const btn = new THREE.Mesh(new THREE.SphereGeometry(0.055, 6, 6), coalMat);
+                btn.position.set(0, by, 0.58);
+                sm.add(btn);
+            });
+
+            // Top hat with festive red band
+            const hatBrim = new THREE.Mesh(new THREE.CylinderGeometry(0.48, 0.48, 0.08, 12), coalMat);
+            hatBrim.position.y = 3.04;
+            const hatTop = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.32, 0.52, 12), coalMat);
+            hatTop.position.y = 3.32;
+            const hatBand = new THREE.Mesh(new THREE.CylinderGeometry(0.33, 0.33, 0.1, 12), scarfRedMat);
+            hatBand.position.y = 3.12;
+
+            // Stick arms
+            [-1, 1].forEach(side => {
+                const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.05, 0.95, 5), trunkMat);
+                arm.position.set(side * 0.85, 1.98, 0);
+                arm.rotation.z = side * -1.05;
+                sm.add(arm);
+            });
+
+            sm.add(bot, mid, head, scarf, scarfTail, nose, hatBrim, hatTop, hatBand);
+            scene.add(sm);
+        }
+
+        [
+            [8.6, 7.8, -0.4],
+            [-8.6, -7.8, 0.6],
+            [33.5, 34.5, -0.9],
+            [-45.5, 7.5, 0.3],
+            [8.5, 48.0, -0.5],
+            [-8.5, -47.0, 0.4],
+            [45.5, 7.5, -0.4]
+        ].forEach(([sx, sz, rot]) => createSnowman(sx, sz, rot));
+
+        // Wrapped Christmas Gift Piles
+        const giftColors = [0xdc2626, 0x16a34a, 0x2563eb, 0xd97706, 0x9333ea];
+        const ribbonGoldMat = new THREE.MeshBasicMaterial({ color: 0xfacc15 });
+        const ribbonWhiteMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+
+        function createGiftBox(size, colorHex, ribbonMat) {
+            const box = new THREE.Group();
+            const cube = new THREE.Mesh(new THREE.BoxGeometry(size, size, size), new THREE.MeshLambertMaterial({ color: colorHex }));
+            cube.position.y = size / 2;
+            const rib1 = new THREE.Mesh(new THREE.BoxGeometry(size * 1.04, size * 1.04, size * 0.2), ribbonMat);
+            rib1.position.y = size / 2;
+            const rib2 = new THREE.Mesh(new THREE.BoxGeometry(size * 0.2, size * 1.04, size * 1.04), ribbonMat);
+            rib2.position.y = size / 2;
+            const bow = new THREE.Mesh(new THREE.OctahedronGeometry(size * 0.22, 0), ribbonMat);
+            bow.position.y = size + size * 0.14;
+            box.add(cube, rib1, rib2, bow);
+            return box;
+        }
+
+        function createGiftPile(x, z, seed = 0) {
+            const pile = new THREE.Group();
+            pile.position.set(x, 0, z);
+
+            const g1 = createGiftBox(1.05, giftColors[seed % giftColors.length], ribbonGoldMat);
+            g1.position.set(-0.35, 0, 0);
+            g1.rotation.y = 0.25;
+
+            const g2 = createGiftBox(0.82, giftColors[(seed + 1) % giftColors.length], ribbonWhiteMat);
+            g2.position.set(0.55, 0, 0.2);
+            g2.rotation.y = -0.35;
+
+            const g3 = createGiftBox(0.68, giftColors[(seed + 2) % giftColors.length], ribbonGoldMat);
+            g3.position.set(-0.15, 1.05, 0.05);
+            g3.rotation.y = 0.65;
+
+            pile.add(g1, g2, g3);
+            scene.add(pile);
+        }
+
+        [
+            [7.2, 5.2, 0],
+            [-7.2, 5.2, 1],
+            [-13.5, 11.4, 2],
+            [7.2, -48.5, 3],
+            [-47.5, -6.5, 4],
+            [47.5, -6.5, 1],
+            [-7.2, 48.5, 2]
+        ].forEach(([gx, gz, seed]) => createGiftPile(gx, gz, seed));
+
+        // Giant Striped Candy Canes
+        function createGiantCandyCane(x, z, rotY = 0, scale = 1) {
+            const cane = new THREE.Group();
+            cane.position.set(x, 0, z);
+            cane.rotation.y = rotY;
+            for (let i = 0; i < 6; i++) {
+                const seg = new THREE.Mesh(
+                    new THREE.CylinderGeometry(0.16 * scale, 0.16 * scale, 0.46 * scale, 8),
+                    i % 2 === 0 ? lampRedMat : snowCapMat
+                );
+                seg.position.y = (0.23 + i * 0.46) * scale;
+                cane.add(seg);
+            }
+            const hook = new THREE.Mesh(
+                new THREE.TorusGeometry(0.45 * scale, 0.16 * scale, 7, 12, Math.PI),
+                lampRedMat
+            );
+            hook.position.set(0.45 * scale, 2.75 * scale, 0);
+            const hookStripe = new THREE.Mesh(
+                new THREE.TorusGeometry(0.45 * scale, 0.165 * scale, 7, 6, Math.PI * 0.35),
+                snowCapMat
+            );
+            hookStripe.position.set(0.45 * scale, 2.75 * scale, 0);
+            hookStripe.rotation.z = 0.9;
+            cane.add(hook, hookStripe);
+            scene.add(cane);
+        }
+
+        [
+            [-4.2, 12.2, 0, 1.05], [4.2, 12.2, Math.PI, 1.05],
+            [-4.2, -12.2, 0, 1.05], [4.2, -12.2, Math.PI, 1.05],
+            [-12.2, -4.2, Math.PI / 2, 1.0], [-12.2, 4.2, -Math.PI / 2, 1.0],
+            [12.2, -4.2, Math.PI / 2, 1.0], [12.2, 4.2, -Math.PI / 2, 1.0],
+            [20.2, -3.7, 0, 0.95], [20.2, 3.7, 0, 0.95],
+            [27.8, -3.7, Math.PI, 0.95], [27.8, 3.7, Math.PI, 0.95],
+            [20.2, -35.6, 0, 0.9], [27.8, -35.6, Math.PI, 0.9]
+        ].forEach(([cx, cz, rot, sc]) => createGiantCandyCane(cx, cz, rot, sc));
+
+        // Overhead Twinkling String-Light Garlands Across Plaza Entrances & Bridges
+        function createFestiveGarland(x1, z1, x2, z2, topY = 4.3, bulbCount = 9) {
+            const grp = new THREE.Group();
+            const cordPoints = [];
+            for (let i = 0; i <= bulbCount; i++) {
+                const t = i / bulbCount;
+                const px = x1 + (x2 - x1) * t;
+                const pz = z1 + (z2 - z1) * t;
+                const sag = Math.sin(t * Math.PI) * 0.65;
+                const py = topY - sag;
+                cordPoints.push(new THREE.Vector3(px, py, pz));
+
+                if (i > 0 && i < bulbCount) {
+                    const bulb = new THREE.Mesh(
+                        new THREE.SphereGeometry(0.18, 7, 7),
+                        fairyLightMats[(i + Math.abs(Math.round(x1 + z1))) % fairyLightMats.length]
+                    );
+                    bulb.position.set(px, py - 0.16, pz);
+                    grp.add(bulb);
+                    twinkleLights.push({ mesh: bulb, phase: i * 0.7 + x1 * 0.1 });
+                }
+            }
+            const cordGeo = new THREE.BufferGeometry().setFromPoints(cordPoints);
+            const cord = new THREE.Line(cordGeo, new THREE.LineBasicMaterial({ color: 0x15803d }));
+            grp.add(cord);
+            scene.add(grp);
+        }
+
+        // Plaza entrance garlands
+        createFestiveGarland(-4.2, 12.2, 4.2, 12.2, 4.35, 9);
+        createFestiveGarland(-4.2, -12.2, 4.2, -12.2, 4.35, 9);
+        createFestiveGarland(-12.2, -4.2, -12.2, 4.2, 4.35, 9);
+        createFestiveGarland(12.2, -4.2, 12.2, 4.2, 4.35, 9);
+        // Bridge garlands
+        createFestiveGarland(20.6, -3.0, 27.4, -3.0, 2.9, 7);
+        createFestiveGarland(20.6, 3.0, 27.4, 3.0, 2.9, 7);
+        createFestiveGarland(20.6, -35.0, 27.4, -35.0, 2.9, 7);
+        createFestiveGarland(20.6, -29.0, 27.4, -29.0, 2.9, 7);
+
+        // Parked Santa's Sleigh with Gift Sack on the Hospital Plaza!
+        function createSantasSleigh(x, z, rotY = 0) {
+            const sleigh = new THREE.Group();
+            sleigh.position.set(x, 0, z);
+            sleigh.rotation.y = rotY;
+
+            const sleighRedMat = new THREE.MeshLambertMaterial({ color: 0xb91c1c });
+            const goldRunnerMat = new THREE.MeshLambertMaterial({ color: 0xfacc15 });
+
+            // Twin Golden Runners
+            [-0.95, 0.95].forEach(rx => {
+                const runner = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.14, 3.6), goldRunnerMat);
+                runner.position.set(rx, 0.16, 0);
+                const curl = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.08, 6, 10, Math.PI), goldRunnerMat);
+                curl.rotation.y = Math.PI / 2;
+                curl.position.set(rx, 0.42, 1.8);
+                sleigh.add(runner, curl);
+                [-0.9, 0.9].forEach(sz => {
+                    const strut = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.55, 6), goldRunnerMat);
+                    strut.position.set(rx, 0.45, sz);
+                    sleigh.add(strut);
+                });
+            });
+
+            // Sleigh Body & Backrest
+            const base = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.72, 2.6), sleighRedMat);
+            base.position.set(0, 0.92, -0.1);
+            const trim = new THREE.Mesh(new THREE.BoxGeometry(2.12, 0.14, 2.7), goldRunnerMat);
+            trim.position.set(0, 1.28, -0.1);
+            const back = new THREE.Mesh(new THREE.BoxGeometry(2.0, 1.0, 0.25), sleighRedMat);
+            back.position.set(0, 1.65, -1.25);
+            back.rotation.x = -0.22;
+
+            // Cozy Gift Sack & Presents inside the Sleigh
+            const sack = new THREE.Mesh(new THREE.SphereGeometry(0.75, 10, 10), new THREE.MeshLambertMaterial({ color: 0x92400e }));
+            sack.scale.set(1.0, 1.15, 0.95);
+            sack.position.set(-0.25, 1.55, -0.45);
+            const gTop = createGiftBox(0.62, 0x16a34a, ribbonGoldMat);
+            gTop.position.set(0.42, 1.28, 0.25);
+            gTop.rotation.y = 0.4;
+
+            sleigh.add(base, trim, back, sack, gTop);
+            scene.add(sleigh);
+        }
+        createSantasSleigh(10.6, -7.8, -0.55);
+
+        // Reusable Festive Wreath Helper
+        function createChristmasWreath(x, y, z) {
+            const w = new THREE.Group();
+            w.position.set(x, y, z);
+            const ring = new THREE.Mesh(new THREE.TorusGeometry(0.5, 0.14, 7, 14), pineMat);
+            w.add(ring);
+            for (let i = 0; i < 6; i++) {
+                const ang = (i / 6) * Math.PI * 2;
+                const berry = new THREE.Mesh(new THREE.SphereGeometry(0.08, 6, 6), lampRedMat);
+                berry.position.set(Math.cos(ang) * 0.5, Math.sin(ang) * 0.5, 0.13);
+                w.add(berry);
+            }
+            const bow = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.22, 0.14), ribbonGoldMat);
+            bow.position.set(0, -0.5, 0.12);
+            w.add(bow);
+            return w;
+        }
+
+        // ==========================================
         // 6. CENTRAL HOSPITAL, RECOVERY PLAYPEN & 4 WALK-IN STATIONS
         // ==========================================
         const hospitalGroup = new THREE.Group();
@@ -1432,6 +1721,7 @@
         crossH.position.set(0, 4.75, 5.14);
 
         hospitalRoofGroup.add(hRoof, roofRim, signBoard, crossV, crossH);
+        hospitalRoofGroup.add(createChristmasWreath(-3.8, 2.5, 4.65), createChristmasWreath(3.8, 2.5, 4.65));
         hospitalGroup.add(hospitalRoofGroup);
 
         let builtHospitalExtraStories = 0;
@@ -4003,6 +4293,13 @@
             factoryGears.forEach((g, idx) => {
                 g.rotation.z = timeSec * (idx === 0 ? 1.5 : -1.5);
             });
+
+            // Twinkle Festive String-Light Garlands
+            for (let i = 0; i < twinkleLights.length; i++) {
+                const tl = twinkleLights[i];
+                const s = 0.8 + 0.35 * Math.sin(timeSec * 4.5 + tl.phase);
+                tl.mesh.scale.set(s, s, s);
+            }
 
             // Nurse Reindeer Gentle Sway
             nurseReindeer.position.y = 0.25 + Math.abs(Math.sin(timeSec * 3.5)) * 0.12;
