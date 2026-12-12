@@ -318,8 +318,10 @@
     <!-- Settings & Save Menu Modal -->
     <div id="settings-modal" class="hidden absolute inset-0 bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-3 sm:p-4 z-40">
         <div class="modal-scroll bg-slate-900 border-4 border-sky-400 rounded-3xl max-w-md w-full max-h-[calc(100%-1rem)] overflow-y-auto p-4 sm:p-6 shadow-2xl text-center">
-            <div class="text-3xl mb-1">⚙️🏥</div>
-            <h2 class="text-xl sm:text-2xl font-bold text-white mb-0.5">Game Menu &amp; Settings</h2>
+            <div onclick="handleSettingsTitleSecretTap()" class="cursor-default select-none">
+                <div class="text-3xl mb-1">⚙️🏥</div>
+                <h2 class="text-xl sm:text-2xl font-bold text-white mb-0.5">Game Menu &amp; Settings</h2>
+            </div>
             <p class="text-xs text-slate-300 mb-3">Your progress auto-saves automatically to this browser.</p>
 
             <!-- Change Player Age -->
@@ -372,6 +374,66 @@
             <button onclick="closeSettingsModal()" class="bubble-btn w-full bg-gradient-to-r from-emerald-600 to-sky-500 text-white font-bold text-base py-3 rounded-2xl border-2 border-emerald-200 shadow-lg">
                 ▶️ Resume Rescue
             </button>
+        </div>
+    </div>
+
+    <!-- Secret Floating Dev Pill (ONLY shown when Dev Mode is toggled ON via Shift+D or 5x title tap!) -->
+    <button id="dev-pill" onclick="openDevModal()" class="hidden fixed bottom-24 left-1/2 -translate-x-1/2 z-40 bubble-btn bg-purple-700/95 hover:bg-purple-600 border-2 border-purple-300 text-white font-bold text-xs px-3 py-1.5 rounded-full shadow-xl">
+        🛠️ Dev: <span id="dev-pill-label">Random</span>
+    </button>
+
+    <!-- Secret Dev Helper Panel Modal (In-Memory Only — Never Touches Save Files!) -->
+    <div id="dev-modal" class="hidden absolute inset-0 bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-3 sm:p-4 z-50">
+        <div class="modal-scroll bg-slate-900 border-4 border-purple-400 rounded-3xl max-w-md w-full max-h-[calc(100%-1rem)] overflow-y-auto p-4 sm:p-6 shadow-2xl text-center">
+            <div class="inline-block bg-purple-500/20 text-purple-200 border border-purple-400/50 text-[11px] font-bold px-3 py-0.5 rounded-full mb-1.5">
+                🛠️ DEV HELPER (Save-Safe • Shift+D)
+            </div>
+            <h2 class="text-lg sm:text-xl font-bold text-white mb-1">Mini-Game Selector &amp; Tester</h2>
+            <p class="text-[11px] text-slate-300 mb-3">Choose a specific mini-game to force on the next trigger, or launch a safe test round immediately.</p>
+
+            <div class="bg-slate-800/90 rounded-2xl p-3 mb-3 border border-purple-400/50 text-left space-y-2">
+                <label for="dev-game-select" class="block text-xs font-bold text-purple-200">🎯 Next Mini-Game Override:</label>
+                <select id="dev-game-select" onchange="setDevForcedMiniGame(this.value)" class="w-full bg-slate-950 border-2 border-purple-400/70 rounded-xl px-3 py-2.5 text-sm font-bold text-white">
+                    <option value="">🎲 Random (Normal Rotation)</option>
+                </select>
+                <div class="text-[11px] text-slate-400">Applies to crop speed-ups, crafting pads, and healing until reset to Random or page reload.</div>
+            </div>
+
+            <div class="grid grid-cols-1 gap-2 mb-3">
+                <button onclick="launchDevTestMiniGame()" class="bubble-btn w-full bg-gradient-to-r from-purple-600 to-indigo-500 hover:from-purple-500 hover:to-indigo-400 text-white font-bold text-sm sm:text-base py-2.5 rounded-2xl border-2 border-purple-200 shadow-lg">
+                    ⚡ Launch Selected Mini-Game Now (Test Sandbox)
+                </button>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2">
+                <button onclick="closeDevModal()" class="bubble-btn bg-slate-800 hover:bg-slate-700 border-2 border-slate-600 text-white font-bold py-2 rounded-xl text-xs sm:text-sm">
+                    ▶️ Back to Game
+                </button>
+                <button onclick="disableDevMode()" class="bubble-btn bg-rose-900/80 hover:bg-rose-800 border-2 border-rose-500/70 text-rose-100 font-bold py-2 rounded-xl text-xs sm:text-sm">
+                    🙈 Hide Dev Mode
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Dev Mini-Game Sandbox Modal (Zero Impact on Stars, Crops, Cures, or Saves!) -->
+    <div id="dev-test-modal" class="hidden absolute inset-0 bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-3 sm:p-4 z-50">
+        <div class="modal-scroll bg-slate-900 border-4 border-purple-400 rounded-3xl max-w-md w-full max-h-[calc(100%-1rem)] overflow-y-auto p-4 sm:p-6 shadow-2xl text-center">
+            <div class="flex items-center justify-between gap-2 mb-2">
+                <span class="bg-purple-500/20 text-purple-200 border border-purple-400/50 text-[11px] font-bold px-2.5 py-0.5 rounded-full">🧪 DEV TEST</span>
+                <span id="dev-test-game-badge" class="bg-sky-500/20 text-sky-200 border border-sky-400/50 text-[11px] font-bold px-2.5 py-0.5 rounded-full">Mini-Game</span>
+                <button onclick="closeDevTestModal()" class="bubble-btn text-xs font-bold text-slate-300 bg-slate-800 hover:bg-slate-700 border border-slate-600 px-2.5 py-0.5 rounded-lg">✕</button>
+            </div>
+            <div id="dev-test-lives" class="text-xs font-bold text-rose-300 mb-2">Tries left: ❤️❤️❤️</div>
+            <div id="dev-test-game-body" class="space-y-3 mb-4"></div>
+            <div class="grid grid-cols-2 gap-2">
+                <button onclick="launchDevTestMiniGame()" class="bubble-btn bg-purple-700 hover:bg-purple-600 border-2 border-purple-300 text-white font-bold py-2 rounded-xl text-xs sm:text-sm">
+                    🔁 Relaunch
+                </button>
+                <button onclick="closeDevTestModal(true)" class="bubble-btn bg-slate-800 hover:bg-slate-700 border-2 border-slate-600 text-slate-200 font-bold py-2 rounded-xl text-xs sm:text-sm">
+                    🛠️ Dev Panel
+                </button>
+            </div>
         </div>
     </div>
 
@@ -1444,60 +1506,60 @@
             if (age === 5) {
                 return {
                     age, lvl, prog,
-                    mathTypes: ['count', 'add', 'sub', 'sequence'],
+                    mathTypes: ['count', 'add', 'sub', 'compare', 'story', 'true_false'],
                     countMin: 3, countMax: Math.round(7 + prog * 3), // 3..10
                     addMin: 1, addMax: Math.round(5 + prog * 2), // sums up to 10-14
                     subMin: 4, subMax: Math.round(8 + prog * 4), // within 12
                     seqSteps: prog < 0.5 ? [1, 2] : [1, 2, 5],
-                    balanceWeights: [1, 2, 3, 4], balancePicks: [2, 2], balanceMinTarget: 4, balanceMaxTarget: Math.round(9 + prog * 4),
+                    balanceWeights: [1, 2, 3, 4, 5, 6], balancePicks: [2, 2], balanceMinTarget: 4, balanceMaxTarget: Math.round(10 + prog * 4),
                     memoryPairs: 3, memoryPeekMs: Math.round(2300 - prog * 350),
-                    simonLens: prog < 0.6 ? [2, 3] : [3, 3], simonStepMs: 700,
-                    sortCount: 4, sortMax: Math.round(12 + prog * 10), sortAllowDesc: prog >= 0.4,
-                    oddNumMode: 'even_odd', oddNumMax: 12
+                    simonLens: [2, 3], simonStepMs: 700,
+                    sortCount: 4, sortMax: Math.round(14 + prog * 10), sortAllowDesc: prog >= 0.35,
+                    oddNumMode: 'even_odd', oddNumMax: 14
                 };
             } else if (age === 6) {
                 return {
                     age, lvl, prog,
-                    mathTypes: ['count', 'add', 'sub', 'missing', 'double_half', 'sequence'],
+                    mathTypes: ['count', 'add', 'sub', 'missing', 'double_half', 'compare', 'story', 'true_false'],
                     countMin: 4, countMax: Math.round(9 + prog * 3),
                     addMin: 2, addMax: Math.round(7 + prog * 3), // sums up to 14-20
                     subMin: 6, subMax: Math.round(12 + prog * 6),
                     missingMax: Math.round(6 + prog * 4),
                     doubleMax: Math.round(6 + prog * 3),
                     seqSteps: [2, 5, 10],
-                    balanceWeights: [1, 2, 3, 4, 5], balancePicks: [2, 3], balanceMinTarget: 6, balanceMaxTarget: Math.round(14 + prog * 6),
+                    balanceWeights: [1, 2, 3, 4, 5, 6, 7], balancePicks: [2, 3], balanceMinTarget: 6, balanceMaxTarget: Math.round(15 + prog * 6),
                     memoryPairs: 3, memoryPeekMs: Math.round(2050 - prog * 350),
-                    simonLens: prog < 0.5 ? [3, 3] : [3, 4], simonStepMs: 650,
-                    sortCount: prog < 0.5 ? 4 : 5, sortMax: Math.round(20 + prog * 15), sortAllowDesc: true,
-                    oddNumMode: 'even_odd', oddNumMax: 18
+                    simonLens: [3, 4], simonStepMs: 650,
+                    sortCount: prog < 0.5 ? 4 : 5, sortMax: Math.round(24 + prog * 16), sortAllowDesc: true,
+                    oddNumMode: 'even_odd', oddNumMax: 20
                 };
             } else if (age === 7) {
                 return {
                     age, lvl, prog,
-                    mathTypes: ['count', 'add', 'sub', 'missing', 'double_half', 'sequence'],
+                    mathTypes: ['add', 'sub', 'missing', 'double_half', 'compare', 'story', 'true_false'],
                     countMin: 5, countMax: Math.round(11 + prog * 3),
                     addMin: 3, addMax: Math.round(10 + prog * 6), // sums ~13-32
                     subMin: 10, subMax: Math.round(18 + prog * 12),
                     missingMax: Math.round(9 + prog * 6),
                     doubleMax: Math.round(9 + prog * 6),
                     seqSteps: [2, 3, 5, 10],
-                    balanceWeights: [1, 2, 3, 4, 5, 6, 7, 8], balancePicks: [2, 3], balanceMinTarget: 9, balanceMaxTarget: Math.round(20 + prog * 10),
+                    balanceWeights: [1, 2, 3, 4, 5, 6, 7, 8, 9], balancePicks: [2, 3], balanceMinTarget: 9, balanceMaxTarget: Math.round(22 + prog * 10),
                     memoryPairs: prog < 0.5 ? 3 : 4, memoryPeekMs: Math.round(1850 - prog * 300),
                     simonLens: [3, 4], simonStepMs: 620,
-                    sortCount: 5, sortMax: Math.round(40 + prog * 30), sortAllowDesc: true,
+                    sortCount: 5, sortMax: Math.round(45 + prog * 30), sortAllowDesc: true,
                     oddNumMode: 'even_odd', oddNumMax: 30
                 };
             } else if (age === 8) {
                 return {
                     age, lvl, prog,
-                    mathTypes: ['add', 'sub', 'missing', 'double_half', 'mult', 'sequence'],
+                    mathTypes: ['add', 'sub', 'missing', 'double_half', 'mult', 'compare', 'story', 'true_false'],
                     addMin: 8, addMax: Math.round(22 + prog * 15), // sums up to ~74
                     subMin: 18, subMax: Math.round(35 + prog * 25),
                     missingMax: Math.round(14 + prog * 10),
                     doubleMax: Math.round(14 + prog * 10),
                     multA: [2, 3, 4, 5, 10], multBMax: Math.round(6 + prog * 4),
                     seqSteps: [3, 4, 5, 6, 10],
-                    balanceWeights: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], balancePicks: [2, 3], balanceMinTarget: 14, balanceMaxTarget: Math.round(28 + prog * 15),
+                    balanceWeights: [2, 3, 4, 5, 6, 7, 8, 9, 10, 12], balancePicks: [2, 3], balanceMinTarget: 14, balanceMaxTarget: Math.round(28 + prog * 15),
                     memoryPairs: 4, memoryPeekMs: Math.round(1650 - prog * 250),
                     simonLens: prog < 0.5 ? [3, 4] : [4, 5], simonStepMs: 580,
                     sortCount: 5, sortMax: Math.round(65 + prog * 35), sortAllowDesc: true,
@@ -1506,7 +1568,7 @@
             } else if (age === 9) {
                 return {
                     age, lvl, prog,
-                    mathTypes: ['add', 'sub', 'missing', 'mult', 'div', 'double_half', 'sequence'],
+                    mathTypes: ['add', 'sub', 'missing', 'mult', 'div', 'double_half', 'compare', 'story', 'true_false'],
                     addMin: 15, addMax: Math.round(38 + prog * 25), // sums up to ~125
                     subMin: 28, subMax: Math.round(60 + prog * 35),
                     missingMax: Math.round(20 + prog * 15),
@@ -1514,7 +1576,7 @@
                     multA: [3, 4, 5, 6, 7, 8, 9], multBMax: Math.round(8 + prog * 2),
                     divDivisors: [2, 3, 4, 5, 6, 7, 8, 9], divQuotMax: Math.round(8 + prog * 2),
                     seqSteps: [4, 6, 7, 8, 9],
-                    balanceWeights: [2, 3, 4, 5, 6, 7, 8, 9, 10, 12], balancePicks: [2, 3], balanceMinTarget: 18, balanceMaxTarget: Math.round(38 + prog * 22),
+                    balanceWeights: [2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 15], balancePicks: [2, 3], balanceMinTarget: 18, balanceMaxTarget: Math.round(38 + prog * 22),
                     memoryPairs: 4, memoryPeekMs: Math.round(1500 - prog * 250),
                     simonLens: [4, 5], simonStepMs: 540,
                     sortCount: prog < 0.5 ? 5 : 6, sortMax: Math.round(100 + prog * 80), sortAllowDesc: true,
@@ -1524,13 +1586,13 @@
                 // Age 10 (4th-5th Grade)
                 return {
                     age, lvl, prog,
-                    mathTypes: ['add', 'sub', 'mult', 'div', 'missing_factor', 'two_step', 'sequence'],
+                    mathTypes: ['add', 'sub', 'mult', 'div', 'missing_factor', 'two_step', 'compare', 'story', 'true_false'],
                     addMin: 25, addMax: Math.round(75 + prog * 45), // sums up to ~240
                     subMin: 45, subMax: Math.round(110 + prog * 60),
                     multA: [4, 6, 7, 8, 9, 11, 12], multBMax: Math.round(10 + prog * 2),
                     divDivisors: [3, 4, 5, 6, 7, 8, 9, 12], divQuotMax: Math.round(10 + prog * 2),
                     seqSteps: [6, 7, 8, 9, 12, 15],
-                    balanceWeights: [3, 4, 5, 6, 7, 8, 9, 11, 12, 15], balancePicks: [3, 3], balanceMinTarget: 24, balanceMaxTarget: Math.round(52 + prog * 30),
+                    balanceWeights: [3, 4, 5, 6, 7, 8, 9, 11, 12, 15, 18], balancePicks: [3, 3], balanceMinTarget: 24, balanceMaxTarget: Math.round(52 + prog * 30),
                     memoryPairs: 4, memoryPeekMs: Math.round(1350 - prog * 200),
                     simonLens: prog < 0.5 ? [4, 5] : [5, 6], simonStepMs: 500,
                     sortCount: 6, sortMax: Math.round(180 + prog * 120), sortAllowDesc: true,
@@ -1557,7 +1619,7 @@
         scene.background = new THREE.Color(0x09152b);
         scene.fog = new THREE.FogExp2(0x09152b, 0.0145);
 
-        const camera = new THREE.PerspectiveCamera(44, window.innerWidth / window.innerHeight, 0.1, 220);
+        const camera = new THREE.PerspectiveCamera(44, window.innerWidth / window.innerHeight, 0.5, 220);
         camera.position.set(-110, 21, -74);
         camera.lookAt(-110, 0, -98);
 
@@ -1634,18 +1696,24 @@
             scene.add(bank);
         });
 
-        // Connecting Highways & 4 Seasonal Village Plazas
+        // Connecting Highways & 4 Seasonal Village Plazas (clean vertical separation prevents Z-fighting!)
         const pathMat = new THREE.MeshLambertMaterial({ color: 0x94a3b8 });
-        const centerPlaza = new THREE.Mesh(new THREE.CircleGeometry(10.5, 24), pathMat);
+        const plazaMat = new THREE.MeshLambertMaterial({
+            color: 0x94a3b8,
+            polygonOffset: true,
+            polygonOffsetFactor: -2,
+            polygonOffsetUnits: -2
+        });
+        const centerPlaza = new THREE.Mesh(new THREE.CircleGeometry(10.5, 24), plazaMat);
         centerPlaza.rotation.x = -Math.PI / 2;
-        centerPlaza.position.set(0, 0.055, 0);
+        centerPlaza.position.set(0, 0.11, 0);
         scene.add(centerPlaza);
 
         // 4 Village Hub Plazas around each Seasonal Hospital at (±110, ±110)
         Object.values(SEASONS).forEach(sCfg => {
-            const plaza = new THREE.Mesh(new THREE.CircleGeometry(16, 28), pathMat);
+            const plaza = new THREE.Mesh(new THREE.CircleGeometry(16, 28), plazaMat);
             plaza.rotation.x = -Math.PI / 2;
-            plaza.position.set(sCfg.hub.x, 0.028, sCfg.hub.z);
+            plaza.position.set(sCfg.hub.x, 0.11, sCfg.hub.z);
             seasonGroups[sCfg.id].add(plaza);
         });
 
@@ -1659,7 +1727,7 @@
         ].forEach(([rx, rz, rw, rh]) => {
             const road = new THREE.Mesh(new THREE.PlaneGeometry(rw, rh), pathMat);
             road.rotation.x = -Math.PI / 2;
-            road.position.set(rx, 0.024, rz);
+            road.position.set(rx, 0.045, rz);
             scene.add(road);
         });
 
@@ -2538,10 +2606,15 @@
             ppGroup.position.set(ppCfg.x, 0, ppCfg.z);
             const ppFloor = new THREE.Mesh(
                 new THREE.CircleGeometry(PLAYPEN_RADIUS, 24),
-                new THREE.MeshLambertMaterial({ color: ppCfg.floorColor })
+                new THREE.MeshLambertMaterial({
+                    color: ppCfg.floorColor,
+                    polygonOffset: true,
+                    polygonOffsetFactor: -4,
+                    polygonOffsetUnits: -4
+                })
             );
             ppFloor.rotation.x = -Math.PI / 2;
-            ppFloor.position.y = 0.04;
+            ppFloor.position.y = 0.16;
             ppGroup.add(ppFloor);
 
             const ppFenceMat = new THREE.MeshLambertMaterial({ color: ppCfg.fenceColor });
@@ -4130,21 +4203,27 @@
         }
 
         // ==========================================
-        // 10B. RANDOMIZED MINI-GAME ENGINE (6 Distinct Mini-Games!)
+        // 10B. RANDOMIZED MINI-GAME ENGINE (9 Varied, Anti-Repetition Mini-Games!)
         // ==========================================
         const MINI_GAME_CATALOG = [
             { id: 'memory', label: '🧠 Seasonal Memory Match' },
             { id: 'balance', label: '⚖️ Magic Balance Scale' },
-            { id: 'simon', label: '🎵 Musical Light Sequence' },
-            { id: 'sort', label: '🔢 Order the Numbers' },
+            { id: 'simon', label: '🎵 Musical Sound Sequence' },
+            { id: 'sort', label: '🔢 Smart Order Challenge' },
             { id: 'odd_one_out', label: '🔎 Clever Odd-One-Out' },
             { id: 'pattern_code', label: '🧩 Pattern Detective' },
-            { id: 'math_mix', label: '🧮 Seasonal Math Mix' }
+            { id: 'math_mix', label: '🧮 Seasonal Math Mix' },
+            { id: 'number_line', label: '🎯 Number Line Bullseye' },
+            { id: 'word_scramble', label: '🔤 Animal Word Builder' }
         ];
 
         function clearMiniGameTimers() {
             activeMiniGameTimers.forEach(id => clearTimeout(id));
             activeMiniGameTimers = [];
+            if (typeof simonTapFlashTimer !== 'undefined' && simonTapFlashTimer) {
+                clearTimeout(simonTapFlashTimer);
+                simonTapFlashTimer = null;
+            }
         }
 
         function scheduleMiniGameTimer(fn, ms) {
@@ -4162,7 +4241,144 @@
             return copy;
         }
 
+        let devModeEnabled = false;
+        let devForcedMiniGameId = null; // In-memory only (never saved to localStorage!)
+        let devTitleTapCount = 0;
+        let devTitleLastTapMs = 0;
+        let devTestMistakes = 0;
+
+        function populateDevGameSelect() {
+            const sel = document.getElementById('dev-game-select');
+            if (!sel || sel.options.length > 1) return;
+            MINI_GAME_CATALOG.forEach(g => {
+                const opt = document.createElement('option');
+                opt.value = g.id;
+                opt.textContent = g.label;
+                sel.appendChild(opt);
+            });
+        }
+
+        function updateDevPillUI() {
+            const pill = document.getElementById('dev-pill');
+            const label = document.getElementById('dev-pill-label');
+            const sel = document.getElementById('dev-game-select');
+            if (pill) pill.classList.toggle('hidden', !devModeEnabled);
+            const forced = MINI_GAME_CATALOG.find(g => g.id === devForcedMiniGameId);
+            if (label) label.textContent = forced ? forced.label : 'Random';
+            if (sel) sel.value = devForcedMiniGameId || '';
+        }
+
+        function setDevForcedMiniGame(gameId) {
+            devForcedMiniGameId = MINI_GAME_CATALOG.some(g => g.id === gameId) ? gameId : null;
+            updateDevPillUI();
+            const forced = MINI_GAME_CATALOG.find(g => g.id === devForcedMiniGameId);
+            showToast(forced ? `🛠️ Next mini-game pinned: ${forced.label}` : '🎲 Mini-games back to Random rotation!');
+        }
+
+        function toggleDevMode() {
+            populateDevGameSelect();
+            if (!devModeEnabled) {
+                devModeEnabled = true;
+                updateDevPillUI();
+                openDevModal();
+                showToast('🛠️ Dev Helper enabled! (Shift+D to toggle)');
+            } else if (document.getElementById('dev-modal').classList.contains('hidden')) {
+                openDevModal();
+            } else {
+                closeDevModal();
+            }
+        }
+
+        function openDevModal() {
+            populateDevGameSelect();
+            devModeEnabled = true;
+            updateDevPillUI();
+            clearMovementInputs();
+            document.getElementById('settings-modal').classList.add('hidden');
+            document.getElementById('dev-test-modal').classList.add('hidden');
+            document.getElementById('dev-modal').classList.remove('hidden');
+        }
+
+        function closeDevModal() {
+            document.getElementById('dev-modal').classList.add('hidden');
+            renderer.domElement.focus();
+        }
+
+        function disableDevMode() {
+            devModeEnabled = false;
+            devForcedMiniGameId = null;
+            updateDevPillUI();
+            closeDevTestModal(false);
+            closeDevModal();
+            showToast('🙈 Dev Helper hidden — normal random rotation restored!');
+        }
+
+        function handleSettingsTitleSecretTap() {
+            const now = Date.now();
+            if (now - devTitleLastTapMs > 2500) devTitleTapCount = 0;
+            devTitleLastTapMs = now;
+            devTitleTapCount++;
+            if (devTitleTapCount >= 5) {
+                devTitleTapCount = 0;
+                playSound('pickup');
+                openDevModal();
+                showToast('🛠️ Secret Dev Helper unlocked!');
+            }
+        }
+
+        function updateDevTestLives() {
+            const left = Math.max(0, MAX_CHALLENGE_MISTAKES - devTestMistakes);
+            const el = document.getElementById('dev-test-lives');
+            if (el) el.textContent = `Tries left: ${'❤️'.repeat(left)}${'💔'.repeat(devTestMistakes)}`;
+        }
+
+        function closeDevTestModal(reopenDevPanel = false) {
+            clearMiniGameTimers();
+            activeMiniGame = null;
+            document.getElementById('dev-test-modal').classList.add('hidden');
+            clearMovementInputs();
+            if (reopenDevPanel) openDevModal();
+        }
+
+        function launchDevTestMiniGame() {
+            populateDevGameSelect();
+            devTestMistakes = 0;
+            updateDevTestLives();
+            document.getElementById('dev-modal').classList.add('hidden');
+            document.getElementById('dev-test-modal').classList.remove('hidden');
+            clearMovementInputs();
+            startRandomMiniGame({
+                containerId: 'dev-test-game-body',
+                badgeId: 'dev-test-game-badge',
+                accent: 'purple',
+                rawEmoji: (SEASONS[currentZoneId] || SEASONS.winter).emoji,
+                onWin: () => {
+                    playSound('fanfare');
+                    showToast('🧪✅ Dev Test PASSED! (Save untouched)');
+                    closeDevTestModal(true);
+                },
+                onMistake: (hintMsg) => {
+                    devTestMistakes++;
+                    updateDevTestLives();
+                    if (devTestMistakes >= MAX_CHALLENGE_MISTAKES) {
+                        playSound('fail');
+                        showToast('🧪💔 Dev Test hit 3 mistakes! (Save untouched)');
+                        closeDevTestModal(true);
+                        return true;
+                    }
+                    playSound('wrong');
+                    const left = MAX_CHALLENGE_MISTAKES - devTestMistakes;
+                    showToast(`${hintMsg} (${left} ${left === 1 ? 'try' : 'tries'} left)`);
+                    return false;
+                }
+            });
+        }
+
         function pickRandomMiniGame() {
+            if (devForcedMiniGameId) {
+                const forced = MINI_GAME_CATALOG.find(g => g.id === devForcedMiniGameId);
+                if (forced) return forced;
+            }
             if (miniGameDeck.length === 0) {
                 miniGameDeck = shuffleArray(MINI_GAME_CATALOG);
                 if (miniGameDeck.length > 1 && miniGameDeck[miniGameDeck.length - 1].id === lastMiniGameId) {
@@ -4214,49 +4430,112 @@
             else if (chosen.id === 'sort') initSortMiniGame();
             else if (chosen.id === 'odd_one_out') initOddOneOutMiniGame();
             else if (chosen.id === 'pattern_code') initPatternCodeMiniGame();
+            else if (chosen.id === 'number_line') initNumberLineMiniGame();
+            else if (chosen.id === 'word_scramble') initWordScrambleMiniGame();
             else initMathMixMiniGame();
         }
 
-        // --- Mini-Game 1: Christmas Memory Match (Age & Level Adaptive) ---
+        // --- Mini-Game 1: Seasonal Memory Match (Season-Themed Decks + Smart Pair Mode!) ---
+        const MEMORY_SEASON_DECKS = {
+            winter: { back: '❄️', items: ['🎄', '🎁', '⭐', '⛄', '🦌', '🍪', '🔔', '🧦', '🍬', '🧤', '🐧', '⛷️', '🧣', '🕯️', '🎿', '🐻‍❄️'] },
+            autumn: { back: '🍂', items: ['🎃', '👻', '🍁', '🍎', '🌽', '🍄', '🦉', '🦇', '🐿️', '🌰', '🥧', '🕯️', '🧣', '🦊', '🦝', '🍯'] },
+            summer: { back: '☀️', items: ['🌴', '🍉', '🍊', '🍓', '🍍', '🏖️', '🐚', '🦀', '🐢', '🦩', '🍦', '🕶️', '⛱️', '⛵', '🌻', '🐬'] },
+            spring: { back: '🌸', items: ['🌷', '🌈', '☂️', '🦋', '🐸', '🦆', '🐰', '🐑', '🥕', '🌿', '🐝', '🐞', '🌼', '🌱', '🐣', '🍓'] }
+        };
+        const MEMORY_ANIMAL_PAIRS = [
+            ['🐝', '🍯'], ['🐰', '🥕'], ['🐧', '🧊'], ['🐒', '🍌'],
+            ['🐻', '🐟'], ['🐿️', '🌰'], ['🐼', '🎋'], ['🦉', '🌙'],
+            ['🦋', '🌸'], ['🦀', '🏖️'], ['🐸', '🪷'], ['🐭', '🧀'],
+            ['🐶', '🦴'], ['🐱', '🧶'], ['🐮', '🥛'], ['🐔', '🥚'],
+            ['🐴', '🍎'], ['🐦', '🪺'], ['🐬', '🌊'], ['☀️', '🕶️'],
+            ['🌧️', '☂️'], ['❄️', '⛄'], ['🎃', '👻'], ['🎄', '🎁']
+        ];
+        let memoryModeToggle = false;
+
+        function buildSmartMemoryPairs(pairCount) {
+            // Intuitive Visual Smart Pairs (Animal <-> Favorite Item / Nature Pairs) — fun & fair for all ages!
+            return shuffleArray(MEMORY_ANIMAL_PAIRS).slice(0, pairCount).map(([a, b], i) => ({
+                pairKey: `ap_${i}`, a, b, isText: false
+            }));
+        }
+
         function initMemoryMiniGame() {
             const diff = activeMiniGame.diff;
             const pairCount = diff.memoryPairs;
-            const pool = shuffleArray(['🎄', '🎁', '⭐', '⛄', '🦌', '🍪', '🔔', '🧦', '🍬', '🧤']);
-            const pairs = pool.slice(0, pairCount);
-            const cards = shuffleArray([...pairs, ...pairs]).map((emoji, idx) => ({
-                idx, emoji, flipped: true, matched: false
+            const sDeck = MEMORY_SEASON_DECKS[currentZoneId] || MEMORY_SEASON_DECKS.winter;
+            memoryModeToggle = !memoryModeToggle;
+            const mode = memoryModeToggle ? 'smart' : 'classic';
+
+            let rawCards = [];
+            let promptHint = '';
+            if (mode === 'smart') {
+                const smartPairs = buildSmartMemoryPairs(pairCount);
+                smartPairs.forEach(p => {
+                    rawCards.push({ pairKey: p.pairKey, label: p.a, isText: p.isText });
+                    rawCards.push({ pairKey: p.pairKey, label: p.b, isText: p.isText });
+                });
+                promptHint = `Match each friend or symbol to its partner! (${pairCount} pairs)`;
+            } else {
+                const chosenEmojis = shuffleArray(sDeck.items).slice(0, pairCount);
+                chosenEmojis.forEach((em, i) => {
+                    rawCards.push({ pairKey: `em_${i}`, label: em, isText: false });
+                    rawCards.push({ pairKey: `em_${i}`, label: em, isText: false });
+                });
+                promptHint = `Tap 2 ${sDeck.back} tiles to match all ${pairCount} pairs!`;
+            }
+
+            const cards = shuffleArray(rawCards).map((c, idx) => ({
+                ...c, idx, flipped: true, matched: false
             }));
-            activeMiniGame.state = { cards, pairCount, openIndices: [], peeking: true };
+            activeMiniGame.state = {
+                cards,
+                pairCount,
+                mode,
+                cardBack: sDeck.back,
+                promptHint,
+                openIndices: [],
+                peeking: true
+            };
             activeMiniGame.locked = true;
-            renderMemoryMiniGame('👀 Peek & remember where the pairs are!');
+            renderMemoryMiniGame(mode === 'smart'
+                ? '👀 Peek & spot the matching partner pairs!'
+                : '👀 Peek & remember where the pairs are!');
             scheduleMiniGameTimer(() => {
                 if (!activeMiniGame || activeMiniGame.id !== 'memory') return;
                 activeMiniGame.state.cards.forEach(c => { c.flipped = false; });
                 activeMiniGame.state.peeking = false;
                 activeMiniGame.locked = false;
-                renderMemoryMiniGame(`Tap 2 snowflakes to match all ${pairCount} pairs!`);
-            }, diff.memoryPeekMs);
+                renderMemoryMiniGame(activeMiniGame.state.promptHint);
+            }, diff.memoryPeekMs + (mode === 'smart' ? 600 : 0));
         }
 
         function renderMemoryMiniGame(statusText) {
             const mg = activeMiniGame;
+            const st = mg.state;
             const box = document.getElementById(mg.containerId);
-            const matchedPairs = mg.state.cards.filter(c => c.matched).length / 2;
-            const colsClass = mg.state.pairCount >= 4 ? 'grid-cols-4' : 'grid-cols-3';
-            const cardHeight = mg.state.pairCount >= 4 ? 'h-16 sm:h-20 text-2xl sm:text-3xl' : 'h-20 sm:h-24 text-3xl sm:text-4xl';
+            const matchedPairs = st.cards.filter(c => c.matched).length / 2;
+            const colsClass = st.pairCount >= 4 ? 'grid-cols-4' : 'grid-cols-3';
+            const cardHeight = st.pairCount >= 4 ? 'h-16 sm:h-20' : 'h-20 sm:h-24';
             box.innerHTML = `
                 <div class="text-xs sm:text-sm font-bold text-amber-200">${statusText}</div>
-                <div class="text-[11px] font-bold text-slate-400">Pairs found: ${matchedPairs} / ${mg.state.pairCount}</div>
+                <div class="text-[11px] font-bold text-slate-400">
+                    ${st.mode === 'smart' ? '✨ Smart Match • ' : ''}Pairs found: ${matchedPairs} / ${st.pairCount}
+                </div>
                 <div class="grid ${colsClass} gap-2">
-                    ${mg.state.cards.map(c => {
+                    ${st.cards.map(c => {
                         const showFace = c.flipped || c.matched;
+                        const textSize = !showFace
+                            ? 'text-2xl sm:text-3xl'
+                            : c.isText
+                                ? 'text-base sm:text-xl font-extrabold'
+                                : (st.pairCount >= 4 ? 'text-2xl sm:text-3xl' : 'text-3xl sm:text-4xl');
                         const borderClass = c.matched
-                            ? 'border-emerald-400 bg-emerald-950/60'
+                            ? 'border-emerald-400 bg-emerald-950/60 text-emerald-200'
                             : showFace
-                                ? 'border-amber-400 bg-slate-800'
-                                : 'border-sky-400/60 bg-slate-800 hover:bg-slate-700';
-                        return `<button onclick="clickMemoryCard(${c.idx})" class="bubble-btn ${borderClass} border-2 rounded-2xl ${cardHeight} flex items-center justify-center shadow-md">
-                            ${showFace ? c.emoji : '❄️'}
+                                ? 'border-amber-400 bg-slate-800 text-white'
+                                : 'border-sky-400/60 bg-slate-800 hover:bg-slate-700 text-white';
+                        return `<button onclick="clickMemoryCard(${c.idx})" class="bubble-btn ${borderClass} border-2 rounded-2xl ${cardHeight} ${textSize} flex items-center justify-center shadow-md px-1">
+                            ${showFace ? c.label : st.cardBack}
                         </button>`;
                     }).join('')}
                 </div>
@@ -4272,14 +4551,14 @@
             card.flipped = true;
             mg.state.openIndices.push(idx);
             playTone(580, 0.12);
-            renderMemoryMiniGame('Pick another snowflake to make a match!');
+            renderMemoryMiniGame('Pick the matching partner card!');
 
             if (mg.state.openIndices.length === 2) {
                 mg.locked = true;
                 const [i1, i2] = mg.state.openIndices;
                 const c1 = mg.state.cards[i1];
                 const c2 = mg.state.cards[i2];
-                if (c1.emoji === c2.emoji) {
+                if (c1.pairKey === c2.pairKey) {
                     c1.matched = true;
                     c2.matched = true;
                     mg.state.openIndices = [];
@@ -4307,31 +4586,47 @@
             }
         }
 
-        // --- Mini-Game 2: Magic Balance Scale (Age & Level Adaptive) ---
-        function makeBalanceRound(roundNum, diff) {
+        // --- Mini-Game 2: Magic Balance Scale (3 Distinct Modes: Subset Single-Use, Two-Pan Balance, Add & Trim!) ---
+        function makeBalanceRound(mode, diff) {
             const d = diff || getDifficultyProfile();
             const pool = shuffleArray(d.balanceWeights);
-            const weights = pool.slice(0, 4).sort((a, b) => a - b);
-            const picks = d.balancePicks[Math.min(roundNum - 1, d.balancePicks.length - 1)];
-            let target = 0;
-            for (let attempt = 0; attempt < 20; attempt++) {
-                let sum = 0;
-                for (let i = 0; i < picks; i++) {
-                    sum += weights[Math.floor(Math.random() * weights.length)];
-                }
-                target = sum;
-                if (sum >= d.balanceMinTarget && sum <= d.balanceMaxTarget) break;
+
+            if (mode === 'add_sub') {
+                // Add & Trim Scale: positive & negative weights — land on the exact target!
+                const posWeights = pool.slice(0, 3).sort((a, b) => a - b);
+                const subAmt = d.age >= 9 ? [2, 3, 4, 5][Math.floor(Math.random() * 4)] : [1, 2, 3][Math.floor(Math.random() * 3)];
+                const big = posWeights[posWeights.length - 1];
+                const mid = posWeights[1];
+                const target = Math.max(3, big + mid - subAmt);
+                const weights = [...posWeights, -subAmt].map((w, idx) => ({ idx, val: w, used: false }));
+                return { mode: 'add_sub', startVal: 0, target, current: 0, weights, maxAllowed: target + subAmt * 2 };
             }
-            if (target < d.balanceMinTarget) target += weights[weights.length - 1];
-            return { target, weights, current: 0 };
+
+            // Subset Single-Use or Two-Pan Balance: pick 5 unique weights, target is guaranteed sum of 2-3 distinct ones!
+            const count = Math.min(5, pool.length);
+            const chosenVals = pool.slice(0, count).sort((a, b) => a - b);
+            const pickCount = Math.min(count - 1, d.age >= 9 ? 3 : 2);
+            const solution = shuffleArray(chosenVals).slice(0, pickCount);
+            const deltaSum = solution.reduce((acc, v) => acc + v, 0);
+
+            if (mode === 'two_pan') {
+                const startVal = Math.floor(Math.random() * (d.age >= 8 ? 14 : 7)) + (d.age >= 8 ? 6 : 3);
+                const weights = chosenVals.map((w, idx) => ({ idx, val: w, used: false }));
+                return { mode: 'two_pan', startVal, target: startVal + deltaSum, current: startVal, weights };
+            }
+
+            const weights = chosenVals.map((w, idx) => ({ idx, val: w, used: false }));
+            return { mode: 'subset', startVal: 0, target: deltaSum, current: 0, weights };
         }
 
         function initBalanceMiniGame() {
             const diff = activeMiniGame.diff;
+            const modes = shuffleArray(diff.age >= 7 ? ['subset', 'two_pan', 'add_sub'] : ['subset', 'two_pan']).slice(0, 2);
             activeMiniGame.state = {
                 round: 1,
                 totalRounds: 2,
-                data: makeBalanceRound(1, diff)
+                modes,
+                data: makeBalanceRound(modes[0], diff)
             };
             renderBalanceMiniGame();
         }
@@ -4339,31 +4634,44 @@
         function renderBalanceMiniGame() {
             const mg = activeMiniGame;
             const { round, totalRounds, data } = mg.state;
-            const pct = Math.min(100, Math.round((data.current / data.target) * 100));
+            const pct = Math.max(0, Math.min(100, Math.round((data.current / Math.max(1, data.target)) * 100)));
             const box = document.getElementById(mg.containerId);
+            const promptText = data.mode === 'two_pan'
+                ? `Balance BOTH pans! Add weights to Left (${data.startVal}) to match Right (${data.target})!`
+                : data.mode === 'add_sub'
+                    ? `Add & Trim! Use + and − weights to hit <strong>${data.target}</strong> exactly!`
+                    : `Pick weights (each usable ONCE) to make <strong>${data.target}</strong> exactly!`;
+            const colsClass = data.weights.length >= 5 ? 'grid-cols-5' : 'grid-cols-4';
             box.innerHTML = `
                 <div class="text-xs sm:text-sm font-bold text-sky-200">
-                    ⚖️ Round ${round}/${totalRounds}: Tap weights to hit <strong>${data.target}</strong> exactly!
+                    ⚖️ Round ${round}/${totalRounds}: ${promptText}
                 </div>
                 <div class="bg-slate-800/90 border-2 border-sky-400/60 rounded-2xl p-3 space-y-2">
                     <div class="flex items-center justify-between text-base sm:text-lg font-bold text-white">
-                        <span>Pan: <span class="text-amber-300">${data.current}</span></span>
+                        <span>${data.mode === 'two_pan' ? 'Left Pan' : 'Pan'}: <span class="text-amber-300">${data.current}</span></span>
                         <span class="text-2xl">⚖️</span>
-                        <span>Goal: <span class="text-emerald-300">${data.target}</span></span>
+                        <span>${data.mode === 'two_pan' ? 'Right Pan' : 'Goal'}: <span class="text-emerald-300">${data.target}</span></span>
                     </div>
                     <div class="w-full h-3.5 bg-slate-950 rounded-full overflow-hidden border border-slate-700">
                         <div class="h-full bg-gradient-to-r from-sky-400 to-emerald-400 transition-all duration-150" style="width:${pct}%"></div>
                     </div>
                 </div>
-                <div class="grid grid-cols-4 gap-2">
-                    ${data.weights.map(w => `
-                        <button onclick="addBalanceWeight(${w})" class="bubble-btn bg-slate-800 hover:bg-slate-700 border-2 border-amber-400/80 rounded-2xl py-3 text-xl sm:text-2xl font-bold text-white shadow-md">
-                            +${w}
-                        </button>
-                    `).join('')}
+                <div class="grid ${colsClass} gap-2">
+                    ${data.weights.map(w => {
+                        const isNeg = w.val < 0;
+                        const label = isNeg ? `−${Math.abs(w.val)}` : `+${w.val}`;
+                        const cls = w.used
+                            ? 'bg-emerald-700/70 border-emerald-300 text-emerald-100 scale-95'
+                            : isNeg
+                                ? 'bg-rose-900/70 hover:bg-rose-800 border-rose-400 text-rose-100'
+                                : 'bg-slate-800 hover:bg-slate-700 border-amber-400/80 text-white';
+                        return `<button onclick="tapBalanceWeight(${w.idx})" class="bubble-btn ${cls} border-2 rounded-2xl py-3 text-lg sm:text-xl font-bold shadow-md">
+                            ${label}
+                        </button>`;
+                    }).join('')}
                 </div>
                 <button onclick="resetBalancePan()" class="bubble-btn text-xs font-bold text-slate-300 bg-slate-800/80 hover:bg-slate-700 border border-slate-600 px-3 py-1.5 rounded-xl">
-                    🔄 Clear Pan
+                    🔄 Reset Pan
                 </button>
             `;
         }
@@ -4371,16 +4679,35 @@
         function resetBalancePan() {
             const mg = activeMiniGame;
             if (!mg || mg.id !== 'balance' || mg.locked) return;
-            mg.state.data.current = 0;
+            const d = mg.state.data;
+            d.current = d.startVal;
+            d.weights.forEach(w => { w.used = false; });
             playTone(360, 0.1);
             renderBalanceMiniGame();
         }
 
-        function addBalanceWeight(w) {
+        function tapBalanceWeight(idx) {
             const mg = activeMiniGame;
             if (!mg || mg.id !== 'balance' || mg.locked) return;
             const d = mg.state.data;
-            d.current += w;
+            const item = d.weights[idx];
+            if (!item) return;
+
+            if (d.mode === 'add_sub') {
+                d.current = Math.max(0, d.current + item.val);
+            } else {
+                // Single-use toggleable weight (tap again to take it off the pan!)
+                if (item.used) {
+                    item.used = false;
+                    d.current -= item.val;
+                    playTone(360, 0.1);
+                    renderBalanceMiniGame();
+                    return;
+                }
+                item.used = true;
+                d.current += item.val;
+            }
+
             if (d.current === d.target) {
                 playSound('pickup');
                 renderBalanceMiniGame();
@@ -4389,7 +4716,7 @@
                     scheduleMiniGameTimer(() => {
                         if (!activeMiniGame || activeMiniGame.id !== 'balance') return;
                         mg.state.round++;
-                        mg.state.data = makeBalanceRound(mg.state.round, mg.diff);
+                        mg.state.data = makeBalanceRound(mg.state.modes[mg.state.round - 1], mg.diff);
                         mg.locked = false;
                         renderBalanceMiniGame();
                     }, 360);
@@ -4400,131 +4727,235 @@
                         mg.onWin();
                     }, 300);
                 }
-            } else if (d.current > d.target) {
-                d.current = 0;
-                const failedOut = mg.onMistake(`Too heavy! Don't go over ${d.target}!`);
+            } else if ((d.mode !== 'add_sub' && d.current > d.target) || (d.mode === 'add_sub' && d.current > d.maxAllowed)) {
+                d.current = d.startVal;
+                d.weights.forEach(w => { w.used = false; });
+                const failedOut = mg.onMistake(`Too heavy! Try a lighter combination to hit ${d.target}!`);
                 if (!failedOut) renderBalanceMiniGame();
             } else {
-                playTone(440 + Math.min(400, (d.current / d.target) * 350), 0.12);
+                playTone(440 + Math.min(400, (d.current / Math.max(1, d.target)) * 350), 0.12);
                 renderBalanceMiniGame();
             }
         }
 
-        // --- Mini-Game 3: Holiday Light Sequence (Simon Says) ---
-        const SIMON_BULBS = [
-            { id: 0, label: 'Red', emoji: '🔴', freq: 523.25, base: 'bg-rose-900/70 border-rose-400', lit: 'bg-rose-400 border-white scale-105 ring-4 ring-rose-200' },
-            { id: 1, label: 'Gold', emoji: '🟡', freq: 659.25, base: 'bg-amber-900/70 border-amber-400', lit: 'bg-amber-300 border-white scale-105 ring-4 ring-amber-100' },
-            { id: 2, label: 'Green', emoji: '🟢', freq: 783.99, base: 'bg-emerald-900/70 border-emerald-400', lit: 'bg-emerald-400 border-white scale-105 ring-4 ring-emerald-200' },
-            { id: 3, label: 'Blue', emoji: '🔵', freq: 1046.5, base: 'bg-sky-900/70 border-sky-400', lit: 'bg-sky-400 border-white scale-105 ring-4 ring-sky-200' }
-        ];
+        // --- Mini-Game 3: Seasonal Musical Sequence (Fresh Round 2 + Seasonal Pads + Reverse Twist!) ---
+        const SIMON_SEASON_PADS = {
+            winter: [
+                { id: 0, label: 'Bell', emoji: '🔔', freq: 523.25, base: 'bg-rose-900/70 border-rose-400', lit: 'bg-rose-400 border-white scale-105 ring-4 ring-rose-200' },
+                { id: 1, label: 'Star', emoji: '⭐', freq: 659.25, base: 'bg-amber-900/70 border-amber-400', lit: 'bg-amber-300 border-white scale-105 ring-4 ring-amber-100' },
+                { id: 2, label: 'Tree', emoji: '🎄', freq: 783.99, base: 'bg-emerald-900/70 border-emerald-400', lit: 'bg-emerald-400 border-white scale-105 ring-4 ring-emerald-200' },
+                { id: 3, label: 'Snow', emoji: '❄️', freq: 1046.5, base: 'bg-sky-900/70 border-sky-400', lit: 'bg-sky-400 border-white scale-105 ring-4 ring-sky-200' }
+            ],
+            autumn: [
+                { id: 0, label: 'Pumpkin', emoji: '🎃', freq: 523.25, base: 'bg-orange-900/70 border-orange-400', lit: 'bg-orange-400 border-white scale-105 ring-4 ring-orange-200' },
+                { id: 1, label: 'Moon', emoji: '🌙', freq: 659.25, base: 'bg-amber-900/70 border-amber-400', lit: 'bg-amber-300 border-white scale-105 ring-4 ring-amber-100' },
+                { id: 2, label: 'Leaf', emoji: '🍁', freq: 783.99, base: 'bg-rose-900/70 border-rose-400', lit: 'bg-rose-400 border-white scale-105 ring-4 ring-rose-200' },
+                { id: 3, label: 'Owl', emoji: '🦉', freq: 1046.5, base: 'bg-purple-900/70 border-purple-400', lit: 'bg-purple-400 border-white scale-105 ring-4 ring-purple-200' }
+            ],
+            summer: [
+                { id: 0, label: 'Melon', emoji: '🍉', freq: 523.25, base: 'bg-rose-900/70 border-rose-400', lit: 'bg-rose-400 border-white scale-105 ring-4 ring-rose-200' },
+                { id: 1, label: 'Sun', emoji: '☀️', freq: 659.25, base: 'bg-amber-900/70 border-amber-400', lit: 'bg-amber-300 border-white scale-105 ring-4 ring-amber-100' },
+                { id: 2, label: 'Palm', emoji: '🌴', freq: 783.99, base: 'bg-emerald-900/70 border-emerald-400', lit: 'bg-emerald-400 border-white scale-105 ring-4 ring-emerald-200' },
+                { id: 3, label: 'Wave', emoji: '🐚', freq: 1046.5, base: 'bg-cyan-900/70 border-cyan-400', lit: 'bg-cyan-400 border-white scale-105 ring-4 ring-cyan-200' }
+            ],
+            spring: [
+                { id: 0, label: 'Tulip', emoji: '🌷', freq: 523.25, base: 'bg-pink-900/70 border-pink-400', lit: 'bg-pink-400 border-white scale-105 ring-4 ring-pink-200' },
+                { id: 1, label: 'Sunbeam', emoji: '🌈', freq: 659.25, base: 'bg-amber-900/70 border-amber-400', lit: 'bg-amber-300 border-white scale-105 ring-4 ring-amber-100' },
+                { id: 2, label: 'Clover', emoji: '🍀', freq: 783.99, base: 'bg-emerald-900/70 border-emerald-400', lit: 'bg-emerald-400 border-white scale-105 ring-4 ring-emerald-200' },
+                { id: 3, label: 'Rain', emoji: '💧', freq: 1046.5, base: 'bg-sky-900/70 border-sky-400', lit: 'bg-sky-400 border-white scale-105 ring-4 ring-sky-200' }
+            ]
+        };
+
+        function generateMusicalSequence(len) {
+            const seq = [];
+            for (let i = 0; i < len; i++) {
+                let pick = Math.floor(Math.random() * 4);
+                // Always pick a different pad from the immediately previous note so every step is unmistakable!
+                while (i > 0 && pick === seq[i - 1]) {
+                    pick = Math.floor(Math.random() * 4);
+                }
+                seq.push(pick);
+            }
+            return seq;
+        }
+
+        let simonTapFlashTimer = null;
 
         function initSimonMiniGame() {
             const diff = activeMiniGame.diff;
-            const maxLen = Math.max(...diff.simonLens);
-            const seq = Array.from({ length: maxLen }, () => Math.floor(Math.random() * 4));
+            const pads = SIMON_SEASON_PADS[currentZoneId] || SIMON_SEASON_PADS.winter;
+            const len1 = diff.simonLens[0];
+            const len2 = Math.max(len1 + 1, diff.simonLens[1]);
+            const reverseR2 = diff.age >= 8 && Math.random() < 0.4;
+            // Round 2 uses a BRAND-NEW melody (not repeating Round 1's exact prefix!)
+            const r1Seq = generateMusicalSequence(len1);
+            const r2Seq = generateMusicalSequence(reverseR2 ? len1 : len2);
             activeMiniGame.state = {
                 round: 1,
                 totalRounds: 2,
-                fullSequence: seq,
-                targetLen: diff.simonLens[0],
-                round2Len: diff.simonLens[1],
+                pads,
+                roundSeqs: [r1Seq, r2Seq],
+                roundReverse: [false, reverseR2],
                 stepMs: diff.simonStepMs,
                 inputIdx: 0,
                 litBulb: -1,
-                phaseText: '👀 Watch the Christmas lights...'
+                phaseText: '👀 Watch & listen to the melody...',
+                mountedRound: -1
             };
+            mountSimonDOM();
             playSimonSequence();
         }
 
-        function renderSimonMiniGame() {
+        function mountSimonDOM() {
             const mg = activeMiniGame;
             const st = mg.state;
             const box = document.getElementById(mg.containerId);
-            const dots = Array.from({ length: st.targetLen }, (_, i) => i < st.inputIdx ? '⭐' : '⚪').join(' ');
+            st.mountedRound = st.round;
             box.innerHTML = `
-                <div class="text-xs sm:text-sm font-bold text-amber-200">
-                    Round ${st.round}/${st.totalRounds} — ${st.phaseText}
+                <div id="simon-rev-banner" class="hidden bg-purple-700/80 border-2 border-purple-300 text-white text-xs sm:text-sm font-extrabold px-3 py-1.5 rounded-xl shadow-md">
+                    🔄 BACKWARDS ROUND! Tap the melody from LAST to FIRST!
                 </div>
-                <div class="text-base tracking-widest">${dots}</div>
+                <div id="simon-header" class="text-xs sm:text-sm font-bold text-amber-200"></div>
+                <div class="flex items-center justify-center gap-3">
+                    <div id="simon-dots" class="text-base tracking-widest"></div>
+                    <button id="simon-replay-btn" onclick="replaySimonSequence()" class="hidden bubble-btn text-[11px] font-bold bg-slate-800 hover:bg-slate-700 text-sky-200 border border-sky-400/60 px-2.5 py-0.5 rounded-lg">
+                        🔊 Replay
+                    </button>
+                </div>
                 <div class="grid grid-cols-2 gap-3">
-                    ${SIMON_BULBS.map(b => {
-                        const isLit = st.litBulb === b.id;
-                        return `<button onclick="tapSimonBulb(${b.id})" class="bubble-btn ${isLit ? b.lit : b.base} border-2 rounded-2xl py-4 flex flex-col items-center justify-center transition-all duration-100 shadow-lg">
+                    ${st.pads.map(b => `
+                        <button id="simon-pad-${b.id}" onclick="tapSimonBulb(${b.id})" class="bubble-btn ${b.base} border-2 rounded-2xl py-4 flex flex-col items-center justify-center transition-all duration-100 shadow-lg">
                             <span class="text-3xl sm:text-4xl">${b.emoji}</span>
                             <span class="text-xs font-bold text-white mt-1">${b.label}</span>
-                        </button>`;
-                    }).join('')}
+                        </button>
+                    `).join('')}
                 </div>
             `;
+            updateSimonVisuals();
+        }
+
+        function updateSimonVisuals() {
+            const mg = activeMiniGame;
+            if (!mg || mg.id !== 'simon') return;
+            const st = mg.state;
+            if (st.mountedRound !== st.round) {
+                mountSimonDOM();
+                return;
+            }
+            const seq = st.roundSeqs[st.round - 1];
+            const isRev = st.roundReverse[st.round - 1];
+
+            const revBanner = document.getElementById('simon-rev-banner');
+            if (revBanner) revBanner.classList.toggle('hidden', !isRev);
+
+            const headerEl = document.getElementById('simon-header');
+            if (headerEl) {
+                headerEl.className = `text-xs sm:text-sm font-bold ${isRev ? 'text-purple-200' : 'text-amber-200'}`;
+                headerEl.textContent = `Round ${st.round}/${st.totalRounds} — ${st.phaseText}`;
+            }
+
+            const dotsEl = document.getElementById('simon-dots');
+            if (dotsEl) {
+                dotsEl.textContent = Array.from({ length: seq.length }, (_, i) => i < st.inputIdx ? '⭐' : '⚪').join(' ');
+            }
+
+            const replayBtn = document.getElementById('simon-replay-btn');
+            if (replayBtn) {
+                replayBtn.classList.toggle('hidden', mg.locked);
+            }
+
+            // Toggle classes directly on the existing pad buttons — NEVER rebuild innerHTML mid-click!
+            st.pads.forEach(b => {
+                const btn = document.getElementById(`simon-pad-${b.id}`);
+                if (!btn) return;
+                const isLit = st.litBulb === b.id;
+                btn.className = `bubble-btn ${isLit ? b.lit : b.base} border-2 rounded-2xl py-4 flex flex-col items-center justify-center transition-all duration-100 shadow-lg`;
+            });
+        }
+
+        function replaySimonSequence() {
+            const mg = activeMiniGame;
+            if (!mg || mg.id !== 'simon' || mg.locked) return;
+            playSimonSequence();
         }
 
         function playSimonSequence() {
             const mg = activeMiniGame;
             if (!mg || mg.id !== 'simon') return;
             clearMiniGameTimers();
+            clearTimeout(simonTapFlashTimer);
             mg.locked = true;
             mg.state.inputIdx = 0;
             mg.state.litBulb = -1;
-            mg.state.phaseText = '👀 Watch the lights carefully...';
-            renderSimonMiniGame();
+            const seq = mg.state.roundSeqs[mg.state.round - 1];
+            const isRev = mg.state.roundReverse[mg.state.round - 1];
+            mg.state.phaseText = isRev ? '👀 Watch closely — then tap LAST → FIRST!' : '👀 Watch & listen carefully...';
+            updateSimonVisuals();
 
-            const seq = mg.state.fullSequence.slice(0, mg.state.targetLen);
             const stepMs = mg.state.stepMs || 620;
-            const litMs = Math.round(stepMs * 0.65);
+            const litMs = Math.round(stepMs * 0.62);
             seq.forEach((bulbId, stepIdx) => {
-                const startMs = 420 + stepIdx * stepMs;
+                const startMs = 460 + stepIdx * stepMs;
                 scheduleMiniGameTimer(() => {
                     if (!activeMiniGame || activeMiniGame.id !== 'simon') return;
                     mg.state.litBulb = bulbId;
-                    playTone(SIMON_BULBS[bulbId].freq, 0.28, 'triangle');
-                    renderSimonMiniGame();
+                    playTone(mg.state.pads[bulbId].freq, 0.28, 'triangle');
+                    updateSimonVisuals();
                 }, startMs);
                 scheduleMiniGameTimer(() => {
                     if (!activeMiniGame || activeMiniGame.id !== 'simon') return;
                     mg.state.litBulb = -1;
-                    renderSimonMiniGame();
+                    updateSimonVisuals();
                 }, startMs + litMs);
             });
 
             scheduleMiniGameTimer(() => {
                 if (!activeMiniGame || activeMiniGame.id !== 'simon') return;
                 mg.state.litBulb = -1;
-                mg.state.phaseText = '👆 Your turn! Tap the lights in order!';
+                mg.state.phaseText = isRev ? '🔄 Your turn! Tap LAST → FIRST!' : '👆 Your turn! Tap them in order!';
                 mg.locked = false;
-                renderSimonMiniGame();
-            }, 420 + seq.length * stepMs + 80);
+                updateSimonVisuals();
+            }, 460 + seq.length * stepMs + 80);
         }
 
         function tapSimonBulb(bulbId) {
             const mg = activeMiniGame;
             if (!mg || mg.id !== 'simon' || mg.locked) return;
-            const expected = mg.state.fullSequence[mg.state.inputIdx];
+            const seq = mg.state.roundSeqs[mg.state.round - 1];
+            const isRev = mg.state.roundReverse[mg.state.round - 1];
+            const expectedSeq = isRev ? seq.slice().reverse() : seq;
+            const expected = expectedSeq[mg.state.inputIdx];
 
             if (bulbId === expected) {
-                playTone(SIMON_BULBS[bulbId].freq, 0.2, 'triangle');
+                playTone(mg.state.pads[bulbId].freq, 0.2, 'triangle');
                 mg.state.litBulb = bulbId;
                 mg.state.inputIdx++;
-                renderSimonMiniGame();
-                scheduleMiniGameTimer(() => {
-                    if (!activeMiniGame || activeMiniGame.id !== 'simon') return;
-                    mg.state.litBulb = -1;
-                    renderSimonMiniGame();
-                }, 180);
+                updateSimonVisuals();
 
-                if (mg.state.inputIdx >= mg.state.targetLen) {
+                clearTimeout(simonTapFlashTimer);
+                simonTapFlashTimer = setTimeout(() => {
+                    if (!activeMiniGame || activeMiniGame.id !== 'simon') return;
+                    if (mg.state.litBulb === bulbId) {
+                        mg.state.litBulb = -1;
+                        updateSimonVisuals();
+                    }
+                }, 170);
+
+                if (mg.state.inputIdx >= expectedSeq.length) {
                     mg.locked = true;
+                    clearTimeout(simonTapFlashTimer);
                     if (mg.state.round < mg.state.totalRounds) {
-                        mg.state.phaseText = '🎉 Awesome! One more light added!';
-                        renderSimonMiniGame();
+                        mg.state.phaseText = '🎉 Awesome! Ready for a brand-new melody...';
+                        updateSimonVisuals();
                         scheduleMiniGameTimer(() => {
                             if (!activeMiniGame || activeMiniGame.id !== 'simon') return;
+                            mg.state.litBulb = -1;
                             mg.state.round++;
-                            mg.state.targetLen = mg.state.round2Len;
                             playSimonSequence();
                         }, 650);
                     } else {
-                        mg.state.phaseText = '🎉 Light pattern complete!';
-                        renderSimonMiniGame();
+                        mg.state.phaseText = '🎉 Musical sequence complete!';
+                        updateSimonVisuals();
                         scheduleMiniGameTimer(() => {
                             if (!activeMiniGame || activeMiniGame.id !== 'simon') return;
                             mg.onWin();
@@ -4533,35 +4964,109 @@
                 }
             } else {
                 mg.locked = true;
-                const failedOut = mg.onMistake('Wrong light! Watch the pattern again!');
+                clearTimeout(simonTapFlashTimer);
+                mg.state.litBulb = -1;
+                updateSimonVisuals();
+                const failedOut = mg.onMistake(isRev ? 'Oops! This is a BACKWARDS round — tap LAST to FIRST!' : 'Wrong pad! Watch the melody again!');
                 if (failedOut) return;
                 scheduleMiniGameTimer(() => {
                     if (!activeMiniGame || activeMiniGame.id !== 'simon') return;
                     playSimonSequence();
-                }, 600);
+                }, 650);
             }
         }
 
-        // --- Mini-Game 4: Order the Snowballs (Age & Level Adaptive) ---
-        function makeSortRound(ascending, diff) {
+        // --- Mini-Game 4: Smart Order Challenge (Close-Cluster Numbers, Mini-Expressions & Real-World Sizes!) ---
+        const SORT_REAL_WORLD_SETS = [
+            { minAge: 5, label: 'animal size', items: [{ label: '🐜 Ant', val: 1 }, { label: '🐱 Cat', val: 2 }, { label: '🐴 Horse', val: 3 }, { label: '🐋 Whale', val: 4 }] },
+            { minAge: 5, label: 'vehicle speed', items: [{ label: '🛴 Scooter', val: 1 }, { label: '🚲 Bike', val: 2 }, { label: '🚗 Car', val: 3 }, { label: '🚀 Rocket', val: 4 }] },
+            { minAge: 5, label: 'fruit size', items: [{ label: '🫐 Berry', val: 1 }, { label: '🍎 Apple', val: 2 }, { label: '🥥 Coconut', val: 3 }, { label: '🍉 Melon', val: 4 }] },
+            { minAge: 5, label: 'plant height', items: [{ label: '🌱 Sprout', val: 1 }, { label: '🌷 Tulip', val: 2 }, { label: '🌻 Sunflower', val: 3 }, { label: '🌲 Pine Tree', val: 4 }] },
+            { minAge: 6, label: 'time length', items: [{ label: '⏱️ 10 sec', val: 1 }, { label: '⌚ 1 min', val: 2 }, { label: '🕐 1 hour', val: 3 }, { label: '📅 1 day', val: 4 }] },
+            { minAge: 7, label: 'calendar span', items: [{ label: '☀️ 1 day', val: 1 }, { label: '📆 1 week', val: 2 }, { label: '🌙 1 month', val: 3 }, { label: '🎂 1 year', val: 4 }] },
+            { minAge: 8, label: 'distance', items: [{ label: '📏 1 cm', val: 1 }, { label: '📐 1 meter', val: 2 }, { label: '🏃 100 m', val: 3 }, { label: '🗺️ 1 km', val: 4 }] },
+            { minAge: 8, label: 'temperature', items: [{ label: '🧊 Ice', val: 1 }, { label: '💧 Cool Rain', val: 2 }, { label: '☀️ Warm Day', val: 3 }, { label: '🔥 Fire', val: 4 }] }
+        ];
+        let sortRealWorldDeck = [];
+
+        function makeSortRound(ascending, twist, diff) {
             const d = diff || getDifficultyProfile();
-            const nums = new Set();
-            const minVal = d.age >= 9 ? 10 : 1;
-            const span = Math.max(d.sortCount + 4, d.sortMax - minVal);
-            while (nums.size < d.sortCount) {
-                nums.add(Math.floor(Math.random() * span) + minVal);
+            const seasonToken = { winter: '❄️', autumn: '🎃', summer: '🐚', spring: '💧' }[currentZoneId] || '⭐';
+
+            if (twist === 'real_world') {
+                const eligible = SORT_REAL_WORLD_SETS.filter(s => s.minAge <= d.age);
+                if (sortRealWorldDeck.length === 0) sortRealWorldDeck = shuffleArray(eligible);
+                let idx = sortRealWorldDeck.findIndex(s => s.minAge <= d.age);
+                if (idx < 0) { sortRealWorldDeck = shuffleArray(eligible); idx = 0; }
+                const set = sortRealWorldDeck.splice(idx, 1)[0];
+                const items = set.items.map((it, i) => ({ id: `rw_${i}`, label: it.label, val: it.val }));
+                const ordered = items.slice().sort((a, b) => ascending ? a.val - b.val : b.val - a.val);
+                return { ascending, twist, token: seasonToken, subtitle: set.label, shuffled: shuffleArray(items), ordered, nextIdx: 0 };
             }
-            const shuffled = shuffleArray(Array.from(nums));
-            const ordered = shuffled.slice().sort((a, b) => ascending ? a - b : b - a);
-            return { ascending, shuffled, ordered, nextIdx: 0 };
+
+            if (twist === 'expressions' && d.age >= 7) {
+                const usedVals = new Set();
+                const items = [];
+                let guard = 0;
+                const count = Math.min(4, d.sortCount);
+                while (items.length < count && guard < 80) {
+                    guard++;
+                    let label = '', val = 0;
+                    const r = Math.random();
+                    if (d.age >= 9 && r < 0.4) {
+                        const a = Math.floor(Math.random() * 7) + 2;
+                        const b = Math.floor(Math.random() * 6) + 2;
+                        label = `${a}×${b}`; val = a * b;
+                    } else if (r < 0.65) {
+                        const a = Math.floor(Math.random() * (d.age >= 9 ? 16 : 9)) + 3;
+                        const b = Math.floor(Math.random() * (d.age >= 9 ? 14 : 8)) + 2;
+                        label = `${a}+${b}`; val = a + b;
+                    } else {
+                        const a = Math.floor(Math.random() * (d.age >= 9 ? 22 : 12)) + 8;
+                        const b = Math.floor(Math.random() * (a - 2)) + 1;
+                        label = `${a}−${b}`; val = a - b;
+                    }
+                    if (!usedVals.has(val)) {
+                        usedVals.add(val);
+                        items.push({ id: `ex_${val}`, label, val });
+                    }
+                }
+                const ordered = items.slice().sort((a, b) => ascending ? a.val - b.val : b.val - a.val);
+                return { ascending, twist, token: seasonToken, subtitle: 'value', shuffled: shuffleArray(items), ordered, nextIdx: 0 };
+            }
+
+            // Close-Neighbor Numbers (place-value cluster for real thinking!)
+            const nums = new Set();
+            const minVal = d.age >= 9 ? 12 : 1;
+            const clusterMode = d.age >= 7 && Math.random() < 0.65;
+            if (clusterMode) {
+                const anchor = Math.floor(Math.random() * Math.max(10, d.sortMax - 24)) + minVal;
+                while (nums.size < d.sortCount) {
+                    nums.add(Math.max(1, anchor + Math.floor(Math.random() * 20)));
+                }
+            } else {
+                const span = Math.max(d.sortCount + 4, d.sortMax - minVal);
+                while (nums.size < d.sortCount) {
+                    nums.add(Math.floor(Math.random() * span) + minVal);
+                }
+            }
+            const items = Array.from(nums).map(n => ({ id: `n_${n}`, label: String(n), val: n }));
+            const ordered = items.slice().sort((a, b) => ascending ? a.val - b.val : b.val - a.val);
+            return { ascending, twist: 'close_nums', token: seasonToken, subtitle: 'number', shuffled: shuffleArray(items), ordered, nextIdx: 0 };
         }
 
         function initSortMiniGame() {
             const diff = activeMiniGame.diff;
+            const r1Asc = diff.sortAllowDesc ? (Math.random() < 0.5) : true;
+            const r2Asc = diff.sortAllowDesc ? !r1Asc : true;
+            const twistPool = diff.age >= 7 ? ['close_nums', 'expressions', 'real_world'] : ['close_nums', 'real_world'];
+            const twists = shuffleArray(twistPool).slice(0, 2);
             activeMiniGame.state = {
                 round: 1,
                 totalRounds: 2,
-                data: makeSortRound(true, diff)
+                dirs: [r1Asc, r2Asc],
+                twists,
+                data: makeSortRound(r1Asc, twists[0], diff)
             };
             renderSortMiniGame();
         }
@@ -4569,36 +5074,40 @@
         function renderSortMiniGame() {
             const mg = activeMiniGame;
             const { round, totalRounds, data } = mg.state;
-            const clearedSet = new Set(data.ordered.slice(0, data.nextIdx));
+            const clearedSet = new Set(data.ordered.slice(0, data.nextIdx).map(it => it.id));
             const dirText = data.ascending
-                ? 'Tap snowballs from SMALLEST to BIGGEST! ⬆️'
-                : 'Tap snowballs from BIGGEST to SMALLEST! ⬇️';
+                ? `Tap from SMALLEST to BIGGEST! ⬆️`
+                : `Tap from BIGGEST to SMALLEST! ⬇️`;
+            const isTextCard = data.twist === 'real_world' || data.twist === 'expressions';
             const box = document.getElementById(mg.containerId);
             box.innerHTML = `
                 <div class="text-xs sm:text-sm font-bold text-sky-200">
-                    ❄️ Round ${round}/${totalRounds}: ${dirText}
+                    ${data.token} Round ${round}/${totalRounds}: ${dirText}
                 </div>
-                <div class="flex flex-wrap items-center justify-center gap-2.5 pt-1">
-                    ${data.shuffled.map(num => {
-                        const done = clearedSet.has(num);
+                <div class="${isTextCard ? 'grid grid-cols-2 gap-2.5' : 'flex flex-wrap items-center justify-center gap-2.5'} pt-1">
+                    ${data.shuffled.map(item => {
+                        const done = clearedSet.has(item.id);
                         const cls = done
                             ? 'bg-emerald-600/80 border-emerald-300 text-white opacity-75'
                             : 'bg-slate-800 hover:bg-slate-700 border-sky-300 text-white';
-                        return `<button onclick="tapSortSnowball(${num})" class="bubble-btn ${cls} border-2 rounded-full w-16 h-16 sm:w-20 sm:h-20 flex flex-col items-center justify-center font-bold text-xl sm:text-2xl shadow-lg">
-                            <span>${done ? '✅' : num}</span>
+                        const shapeCls = isTextCard
+                            ? 'rounded-2xl py-3.5 px-2 text-base sm:text-lg'
+                            : 'rounded-full w-16 h-16 sm:w-20 sm:h-20 text-xl sm:text-2xl';
+                        return `<button onclick="tapSortToken('${item.id}')" class="bubble-btn ${cls} border-2 ${shapeCls} flex flex-col items-center justify-center font-bold shadow-lg">
+                            <span>${done ? '✅' : item.label}</span>
                         </button>`;
                     }).join('')}
                 </div>
             `;
         }
 
-        function tapSortSnowball(num) {
+        function tapSortToken(itemId) {
             const mg = activeMiniGame;
             if (!mg || mg.id !== 'sort' || mg.locked) return;
             const d = mg.state.data;
-            if (d.ordered.slice(0, d.nextIdx).includes(num)) return;
+            if (d.ordered.slice(0, d.nextIdx).some(it => it.id === itemId)) return;
 
-            if (num === d.ordered[d.nextIdx]) {
+            if (itemId === d.ordered[d.nextIdx].id) {
                 playTone(460 + d.nextIdx * 95, 0.15);
                 d.nextIdx++;
                 renderSortMiniGame();
@@ -4608,7 +5117,7 @@
                         scheduleMiniGameTimer(() => {
                             if (!activeMiniGame || activeMiniGame.id !== 'sort') return;
                             mg.state.round++;
-                            mg.state.data = makeSortRound(!mg.diff.sortAllowDesc, mg.diff);
+                            mg.state.data = makeSortRound(mg.state.dirs[mg.state.round - 1], mg.state.twists[mg.state.round - 1], mg.diff);
                             mg.locked = false;
                             renderSortMiniGame();
                         }, 420);
@@ -4620,13 +5129,13 @@
                     }
                 }
             } else {
-                mg.onMistake(d.ascending ? 'Find the SMALLEST snowball left!' : 'Find the BIGGEST snowball left!');
+                mg.onMistake(d.ascending ? 'Find the SMALLEST one left!' : 'Find the BIGGEST one left!');
             }
         }
 
-        // --- Mini-Game 5: Clever Odd-One-Out (20+ Varied Logic, Science, Season & Math-Expression Puzzles!) ---
+        // --- Mini-Game 5: Clever Odd-One-Out (42+ Logic, Nature, Science & Operator-Fair Math Puzzles!) ---
         const ODD_CATEGORY_POOL = [
-            // All-age clear logic & nature puzzles (minAge: 5)
+            // All-age clear logic, nature & everyday puzzles (minAge: 5 — 28 puzzles!)
             { minAge: 5, prompt: '🌱 Which one does NOT grow in nature?', hint: 'Three are living plants — find the non-living one!', same: ['🌳 Oak Tree', '🌹 Rose', '🌵 Cactus'], odd: '🪨 Boulder' },
             { minAge: 5, prompt: '🌊 Which animal does NOT live in the ocean?', hint: 'Three swim in the sea — tap the forest animal!', same: ['🐬 Dolphin', '🐙 Octopus', '🦈 Shark'], odd: '🦊 Fox' },
             { minAge: 5, prompt: '🪽 Which one CANNOT fly?', hint: 'Three have wings — tap the one that walks!', same: ['🦉 Owl', '🦅 Eagle', '🦋 Butterfly'], odd: '🐢 Turtle' },
@@ -4639,16 +5148,38 @@
             { minAge: 5, prompt: '🎃 Which one does NOT belong in Autumn?', hint: 'Three are autumn harvest things — tap the hot summer treat!', same: ['🎃 Pumpkin', '🍂 Maple Leaf', '🌰 Acorn'], odd: '🍦 Popsicle' },
             { minAge: 5, prompt: '☀️ Which one does NOT belong in Summer?', hint: 'Three are for sunny days — tap the winter wool item!', same: ['🌴 Palm Tree', '🕶️ Shades', '🍉 Melon'], odd: '🧣 Wool Scarf' },
             { minAge: 5, prompt: '🌧️ Which one does NOT belong in Rainy Spring?', hint: 'Three are classic spring sights — tap the snowy mountain one!', same: ['☂️ Umbrella', '🌈 Rainbow', '🌷 Tulip'], odd: '⛷️ Ski Lift' },
-            // Medium-to-challenging reasoning puzzles (minAge: 7)
+            { minAge: 5, prompt: '🧥 Which one do you NOT wear on your body?', hint: 'Three are clothes — tap the bedroom furniture!', same: ['🎩 Hat', '👟 Sneaker', '🧤 Mitten'], odd: '🛏️ Bed' },
+            { minAge: 5, prompt: '🐾 Which animal does NOT live on a farm?', hint: 'Three are farm friends — tap the ocean giant!', same: ['🐄 Cow', '🐷 Pig', '🐔 Chicken'], odd: '🐋 Whale' },
+            { minAge: 5, prompt: '🍽️ Which one do you NOT eat with?', hint: 'Three belong on a dinner table — tap the cleaning item!', same: ['🥄 Spoon', '🍴 Fork', '🥣 Bowl'], odd: '🧹 Broom' },
+            { minAge: 5, prompt: '🎨 Which one is NOT a color?', hint: 'Three are rainbow colors — tap the shape!', same: ['🔴 Red', '🔵 Blue', '🟢 Green'], odd: '🔺 Triangle' },
+            { minAge: 5, prompt: '🥦 Which one is NOT a vegetable?', hint: 'Three are veggies — tap the sweet treat!', same: ['🥦 Broccoli', '🌽 Corn', '🥕 Carrot'], odd: '🍩 Donut' },
+            { minAge: 5, prompt: '⚽ Which one is NOT a round ball?', hint: 'Three are sports balls — tap the winter gear!', same: ['⚽ Soccer', '🏀 Basketball', '🎾 Tennis'], odd: '⛸️ Ice Skate' },
+            { minAge: 5, prompt: '😴 Which one does NOT belong in a bedroom?', hint: 'Three help you sleep — tap the outdoor tree!', same: ['🛏️ Bed', '🛋️ Pillow', '🧸 Teddy'], odd: '🌲 Pine Tree' },
+            { minAge: 5, prompt: '🥤 Which one can you NOT drink?', hint: 'Three are drinks — tap the crunchy snack!', same: ['🥛 Milk', '🧃 Juice', '💧 Water'], odd: '🥨 Pretzel' },
+            { minAge: 5, prompt: '🐶 Which animal does NOT have 4 legs?', hint: 'Three walk on 4 paws — tap the 2-legged bird!', same: ['🐶 Dog', '🐱 Cat', '🐰 Bunny'], odd: '🦆 Duck' },
+            { minAge: 5, prompt: '🌤️ Which one is NOT a type of weather?', hint: 'Three happen in the sky — tap the kitchen appliance!', same: ['🌧️ Rain', '❄️ Snow', '⚡ Lightning'], odd: '🍞 Toaster' },
+            { minAge: 6, prompt: '🥚 Which animal does NOT hatch from an egg?', hint: 'Birds, turtles & frogs hatch from eggs — mammals do not!', same: ['🐣 Chick', '🐢 Turtle', '🐸 Frog'], odd: '🐶 Puppy' },
+            { minAge: 6, prompt: '🦷 Which one does NOT belong in a bathroom?', hint: 'Three help you get clean — tap the park toy!', same: ['🪥 Toothbrush', '🧼 Soap', '🛁 Bathtub'], odd: '🪁 Kite' },
+            { minAge: 6, prompt: '🌳 Which animal does NOT climb trees?', hint: 'Three are great tree climbers — tap the sea animal!', same: ['🐿️ Squirrel', '🐒 Monkey', '🐨 Koala'], odd: '🦀 Crab' },
+            { minAge: 6, prompt: '🧁 Which one is NOT sweet?', hint: 'Three are sugary desserts — tap the sour citrus!', same: ['🎂 Cake', '🍪 Cookie', '🧁 Cupcake'], odd: '🍋 Lemon' },
+            { minAge: 6, prompt: '🏠 Which one is NOT a place to live?', hint: 'Three are shelters/homes — tap the vehicle!', same: ['🏠 House', '⛺ Tent', '🏰 Castle'], odd: '🚂 Train' },
+            { minAge: 6, prompt: '❄️ Which animal does NOT live in icy cold places?', hint: 'Three love snow & ice — tap the hot desert animal!', same: ['🐧 Penguin', '🐻‍❄️ Polar Bear', '🦭 Seal'], odd: '🐪 Camel' },
+            // Medium reasoning & science puzzles (minAge: 7)
             { minAge: 7, prompt: '🌌 Which one is NOT found up in the sky?', hint: 'Three shine above Earth — tap the land feature!', same: ['🌙 Moon', '⭐ Star', '☁️ Cloud'], odd: '⛰️ Volcano' },
             { minAge: 7, prompt: '🌙 Which one loves bright sunshine, not nighttime?', hint: 'Three are linked to night — tap the daytime flower!', same: ['🌙 Moon', '🦉 Owl', '🦇 Bat'], odd: '🌻 Sunflower' },
             { minAge: 7, prompt: '🔷 Which shape has NO straight sides?', hint: 'Three polygons have corners & straight edges!', same: ['🔺 Triangle', '🟦 Square', '⬟ Pentagon'], odd: '⚪ Circle' },
             { minAge: 7, prompt: '💧 Which one is NOT a form of water?', hint: 'Ice, liquid water, and steam are all H2O!', same: ['🧊 Ice', '💧 Raindrop', '☁️ Steam'], odd: '🪨 Granite' },
-            // Advanced science/logic puzzles (minAge: 8)
+            { minAge: 7, prompt: '⏰ Which one does NOT measure time?', hint: 'Three track minutes, hours, or days — tap the length tool!', same: ['⏰ Alarm Clock', '⌚ Watch', '📅 Calendar'], odd: '📏 Ruler' },
+            { minAge: 7, prompt: '🧲 Which one does NOT run on electricity?', hint: 'Three need power/batteries — tap the wind-powered one!', same: ['💡 Lamp', '📱 Phone', '💻 Laptop'], odd: '🪁 Kite' },
+            { minAge: 7, prompt: '🌍 Which one is NOT a continent?', hint: 'Africa, Asia, and Europe are continents — tap the ocean!', same: ['🌍 Africa', '🌏 Asia', '🇪🇺 Europe'], odd: '🌊 Pacific' },
+            { minAge: 7, prompt: '🦴 Which animal does NOT have a backbone?', hint: 'Dogs, birds & fish have spines — jellyfish do not!', same: ['🐶 Dog', '🦅 Eagle', '🐟 Fish'], odd: '🪼 Jellyfish' },
+            // Advanced science, math & logic puzzles (minAge: 8-9)
             { minAge: 8, prompt: '🐞 Which creature does NOT have 6 legs?', hint: 'Insects have 6 legs — arachnids have 8!', same: ['🐝 Bee', '🐜 Ant', '🐞 Ladybug'], odd: '🕷️ Spider' },
             { minAge: 8, prompt: '🫁 Which ocean animal breathes with GILLS, not lungs?', hint: 'Whales, dolphins & seals are mammals that breathe air!', same: ['🐋 Whale', '🐬 Dolphin', '🦭 Seal'], odd: '🐟 Goldfish' },
             { minAge: 8, prompt: '🧭 Which word is NOT a compass direction?', hint: 'North, South, East, and West are compass directions!', same: ['⬆️ North', '⬇️ South', '➡️ East'], odd: '🔄 Center' },
-            { minAge: 9, prompt: '🪐 Which one is a STAR, not a planet?', hint: 'Mars, Earth, and Saturn orbit our Sun!', same: ['🌍 Earth', '🪐 Saturn', '🔴 Mars'], odd: '☀️ The Sun' }
+            { minAge: 8, prompt: '🌿 Which animal is NOT a plant-eater (herbivore)?', hint: 'Cows, rabbits & koalas eat plants — lions hunt meat!', same: ['🐄 Cow', '🐰 Rabbit', '🐨 Koala'], odd: '🦁 Lion' },
+            { minAge: 9, prompt: '🪐 Which one is a STAR, not a planet?', hint: 'Mars, Earth, and Saturn orbit our Sun!', same: ['🌍 Earth', '🪐 Saturn', '🔴 Mars'], odd: '☀️ The Sun' },
+            { minAge: 9, prompt: '💎 Which one is NOT a metal?', hint: 'Gold, Iron, and Copper are metals — Oxygen is a gas!', same: ['🪙 Gold', '🔩 Iron', '🥉 Copper'], odd: '💨 Oxygen' }
         ];
         let oddCategoryDeck = [];
 
@@ -4657,7 +5188,6 @@
             if (oddCategoryDeck.length === 0) {
                 oddCategoryDeck = shuffleArray(eligible);
             }
-            // Pull next eligible puzzle from shuffle bag so it never repeats back-to-back
             let idx = oddCategoryDeck.findIndex(p => p.minAge <= age);
             if (idx < 0) {
                 oddCategoryDeck = shuffleArray(eligible);
@@ -4678,20 +5208,37 @@
 
         function makeOddExpressionRound(d) {
             if (d.age >= 9) {
-                // Equivalent math expressions! E.g. three equal 12, one does not
-                const target = [12, 16, 18, 20, 24, 30][Math.floor(Math.random() * 6)];
-                const exprs = [];
-                for (let a = 2; a <= 10; a++) {
+                // Wide target pool & randomized operator for BOTH good and wrong cards (zero visual giveaway!)
+                const targets = [12, 15, 16, 18, 20, 24, 28, 30, 32, 36, 40, 48];
+                const target = targets[Math.floor(Math.random() * targets.length)];
+                const goodCandidates = [];
+                for (let a = 2; a <= 12; a++) {
                     if (target % a === 0 && target / a >= 2 && target / a <= 12) {
-                        exprs.push(`${a} × ${target / a}`);
+                        goodCandidates.push(`${a} × ${target / a}`);
                     }
                 }
-                exprs.push(`${target - 4} + 4`, `${target + 6} − 6`, `${target * 2} ÷ 2`);
-                const good = shuffleArray(Array.from(new Set(exprs))).slice(0, 3);
-                const wrongAns = target + (Math.random() < 0.5 ? 2 : -2);
-                const wrongExpr = `${Math.floor(wrongAns / 2)} + ${wrongAns - Math.floor(wrongAns / 2)}`;
+                const addA = Math.floor(Math.random() * (target - 6)) + 3;
+                const subB = Math.floor(Math.random() * 12) + 4;
+                const divK = [2, 3][Math.floor(Math.random() * 2)];
+                goodCandidates.push(`${addA} + ${target - addA}`, `${target + subB} − ${subB}`, `${target * divK} ÷ ${divK}`);
+                const good = shuffleArray(Array.from(new Set(goodCandidates))).slice(0, 3);
+
+                // Wrong card randomly uses ×, +, −, or ÷ so players must genuinely solve each card!
+                const wrongChoices = [];
+                const delta = [2, -2, 3, -3, 4][Math.floor(Math.random() * 5)];
+                const wrongVal = Math.max(4, target + delta);
+                const wAdd = Math.floor(wrongVal / 2);
+                wrongChoices.push(`${wAdd} + ${wrongVal - wAdd}`);
+                wrongChoices.push(`${wrongVal + 7} − 7`);
+                for (let f = 2; f <= 9; f++) {
+                    if (wrongVal % f === 0 && wrongVal / f >= 2 && wrongVal / f <= 12) {
+                        wrongChoices.push(`${f} × ${wrongVal / f}`);
+                    }
+                }
+                wrongChoices.push(`${wrongVal * 2} ÷ 2`);
+                const wrongExpr = wrongChoices[Math.floor(Math.random() * wrongChoices.length)];
                 return {
-                    prompt: `🧮 Which expression does NOT equal ${target}?`,
+                    prompt: `🧮 Which card does NOT equal ${target}?`,
                     hint: `Solve each card — three equal ${target}, one gives a different answer!`,
                     cols: 'grid-cols-2',
                     items: shuffleArray([
@@ -4701,36 +5248,49 @@
                     big: false
                 };
             } else if (d.age >= 7) {
-                // Equivalent addition sums!
-                const target = Math.floor(Math.random() * 7) + 10; // 10..16
+                // Mix of + and − expressions with varied targets (8..22) and randomized wrong operator!
+                const target = Math.floor(Math.random() * 15) + 8;
                 const a1 = Math.floor(target / 2);
-                const a2 = a1 - 2;
-                const a3 = a1 - 3;
-                const good = [`${a1} + ${target - a1}`, `${a2} + ${target - a2}`, `${a3} + ${target - a3}`];
-                const wrongExpr = `${a1} + ${target - a1 + (Math.random() < 0.5 ? 2 : -1)}`;
+                const a2 = Math.max(2, a1 - 2);
+                const s1 = Math.floor(Math.random() * 6) + 3;
+                const s2 = s1 + 3;
+                const goodPool = shuffleArray([
+                    `${a1} + ${target - a1}`,
+                    `${a2} + ${target - a2}`,
+                    `${target + s1} − ${s1}`,
+                    `${target + s2} − ${s2}`
+                ]).slice(0, 3);
+                const wrongDelta = Math.random() < 0.5 ? 2 : -1;
+                const wrongExpr = Math.random() < 0.5
+                    ? `${a1} + ${Math.max(1, target - a1 + wrongDelta)}`
+                    : `${target + s1 + wrongDelta} − ${s1}`;
                 return {
-                    prompt: `➕ Which sum does NOT equal ${target}?`,
-                    hint: `Add each pair — three equal ${target}!`,
+                    prompt: `🧮 Which card does NOT equal ${target}?`,
+                    hint: `Check each card — three equal ${target}!`,
                     cols: 'grid-cols-2',
                     items: shuffleArray([
-                        ...good.map(t => ({ text: t, odd: false })),
+                        ...goodPool.map(t => ({ text: t, odd: false })),
                         { text: wrongExpr, odd: true }
                     ]),
                     big: false
                 };
             } else {
-                // Ages 5-6: Bigger/Smaller than 10
+                // Ages 5-6: Randomized threshold (5, 8, 10, 12, or 15)!
+                const threshold = d.age === 5 ? [5, 8, 10][Math.floor(Math.random() * 3)] : [8, 10, 12, 15][Math.floor(Math.random() * 4)];
                 const findBigger = Math.random() < 0.5;
-                const smalls = shuffleArray([2, 3, 4, 5, 6, 7, 8, 9]);
-                const bigs = shuffleArray([11, 12, 13, 14, 15, 16, 17, 18]);
+                const smalls = [], bigs = [];
+                for (let n = 1; n < threshold; n++) smalls.push(n);
+                for (let n = threshold + 1; n <= threshold + 8; n++) bigs.push(n);
+                const sPick = shuffleArray(smalls);
+                const bPick = shuffleArray(bigs);
                 return {
-                    prompt: findBigger ? '🔢 Which number is BIGGER than 10?' : '🔢 Which number is SMALLER than 10?',
-                    hint: findBigger ? 'Find the one number above 10!' : 'Find the one number below 10!',
+                    prompt: findBigger ? `🔢 Which number is BIGGER than ${threshold}?` : `🔢 Which number is SMALLER than ${threshold}?`,
+                    hint: findBigger ? `Find the one number above ${threshold}!` : `Find the one number below ${threshold}!`,
                     cols: 'grid-cols-2',
                     items: shuffleArray(
                         findBigger
-                            ? [...smalls.slice(0, 3).map(n => ({ text: n, odd: false })), { text: bigs[0], odd: true }]
-                            : [...bigs.slice(0, 3).map(n => ({ text: n, odd: false })), { text: smalls[0], odd: true }]
+                            ? [...sPick.slice(0, 3).map(n => ({ text: n, odd: false })), { text: bPick[0], odd: true }]
+                            : [...bPick.slice(0, 3).map(n => ({ text: n, odd: false })), { text: sPick[0], odd: true }]
                     ),
                     big: true
                 };
@@ -4740,19 +5300,19 @@
         function makeOddOneOutRounds(diff) {
             const d = diff || getDifficultyProfile();
 
-            // Round 1 & Round 2: Two distinct Category / Logic / Science puzzles from our 20-puzzle bag!
+            // Round 1 & Round 2: Two distinct Category / Logic / Science puzzles from our 42-puzzle shuffle bag!
             const roundCat1 = drawOddCategoryPuzzle(d.age);
             const roundCat2 = drawOddCategoryPuzzle(d.age);
 
             // Round 3: Age-appropriate Number / Math-Expression Odd-One-Out!
             let roundMath;
-            if (Math.random() < 0.55) {
+            if (Math.random() < 0.6) {
                 roundMath = makeOddExpressionRound(d);
             } else if (d.oddNumMode === 'multiple') {
                 const mult = d.oddNumMultiples[Math.floor(Math.random() * d.oddNumMultiples.length)];
                 const goodPool = shuffleArray([2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]).slice(0, 3).map(k => k * mult);
-                let badNum = goodPool[0] + 1;
-                while (badNum % mult === 0) badNum++;
+                let badNum = goodPool[0] + (Math.random() < 0.5 ? 1 : -1);
+                while (badNum <= 1 || badNum % mult === 0) badNum++;
                 roundMath = {
                     prompt: `🔢 Which number is NOT a multiple of ${mult}?`,
                     hint: `Three numbers divide evenly by ${mult} — find the one that doesn't!`,
@@ -4836,129 +5396,363 @@
             }
         }
 
-        // --- Mini-Game 7: Pattern Detective (Replaces Trivial Odd-Picture! Emoji Patterns + Emoji Algebra + Logic Sequences!) ---
-        function makePatternCodeRounds(diff) {
-            const d = diff || getDifficultyProfile();
-            const emojiSets = [
-                ['❄️', '⛄', '🎄'], ['🎃', '👻', '🍂'], ['☀️', '🌴', '🍉'], ['🌸', '🌧️', '🌈']
-            ];
-            const rounds = [];
+        // --- Mini-Game 6: Pattern Detective (7 Shuffled Puzzle Families — Zero Hardcoded Scripts!) ---
+        const PATTERN_EMOJI_SETS = [
+            ['❄️', '⛄', '🎄', '🎁'], ['🎃', '👻', '🍂', '🦉'], ['☀️', '🌴', '🍉', '🐚'],
+            ['🌸', '🌧️', '🌈', '🦋'], ['🦊', '🐻', '🐰', '🐸'], ['🍎', '🍌', '🍇', '🍓'],
+            ['⭐', '🌙', '☁️', '⚡'], ['🚗', '🚌', '🚲', '⛵'], ['🎸', '🎹', '🥁', '🎺'],
+            ['🧁', '🍪', '🥧', '🍩']
+        ];
+        let patternFamilyDeck = [];
 
-            // Round 1: Seasonal Rhythm Pattern (ABAB for age 5, AABB/ABC for 6-7, ABAC/ABBC for 8-10)
-            const set1 = emojiSets[Math.floor(Math.random() * emojiSets.length)];
-            let seq1, ans1, hint1;
-            if (d.age <= 5) {
-                seq1 = [set1[0], set1[1], set1[0], set1[1], set1[0]];
-                ans1 = set1[1];
-                hint1 = 'The two symbols take turns one after another!';
-            } else if (d.age <= 7) {
-                seq1 = [set1[0], set1[1], set1[2], set1[0], set1[1]];
-                ans1 = set1[2];
-                hint1 = 'Look at the 3-symbol group repeating in order!';
-            } else {
-                seq1 = [set1[0], set1[1], set1[1], set1[2], set1[0], set1[1], set1[1]];
-                ans1 = set1[2];
-                hint1 = 'Find the repeating 4-symbol rhythm!';
-            }
-            rounds.push({
-                prompt: '🧩 What comes NEXT in this pattern?',
-                display: `${seq1.join(' ')}  ❓`,
-                displayClass: 'text-xl sm:text-2xl tracking-wider',
-                choices: shuffleArray(set1),
-                answer: ans1,
-                hint: hint1
-            });
+        function makePatternFamilyRound(family, d) {
+            const set = shuffleArray(PATTERN_EMOJI_SETS[Math.floor(Math.random() * PATTERN_EMOJI_SETS.length)]);
 
-            // Round 2: Emoji Secret-Value Code (Emoji Algebra scaled to Age 5-10!)
-            const set2 = emojiSets[(Math.floor(Math.random() * emojiSets.length) + 1) % emojiSets.length];
-            const symA = set2[0], symB = set2[1];
-            if (d.age <= 6) {
-                const valA = Math.floor(Math.random() * 5) + 2; // 2..6
-                rounds.push({
-                    prompt: `🔐 Crack the Secret Code! What is ${symA} worth?`,
-                    display: `${symA} + ${symA} = ${valA * 2}`,
-                    displayClass: 'text-2xl sm:text-3xl',
-                    choices: generateMathChoices(valA),
-                    answer: valA,
-                    hint: `What same number added to itself makes ${valA * 2}?`
-                });
-            } else if (d.age <= 8) {
-                const valA = Math.floor(Math.random() * 6) + 3; // 3..8
-                const valB = Math.floor(Math.random() * 6) + 2; // 2..7
-                rounds.push({
-                    prompt: `🔐 Crack the Code! Find the value of ${symB}:`,
-                    display: `${symA} + ${symA} = ${valA * 2}   |   ${symA} + ${symB} = ${valA + valB}`,
-                    displayClass: 'text-lg sm:text-xl',
-                    choices: generateMathChoices(valB),
-                    answer: valB,
-                    hint: `First find ${symA} (half of ${valA * 2}), then solve ${symA} + ${symB}!`
-                });
-            } else {
-                const valA = Math.floor(Math.random() * 7) + 4; // 4..10
-                const valB = Math.floor(Math.random() * 8) + 3; // 3..10
-                rounds.push({
-                    prompt: `🔐 Two-Step Emoji Algebra! Find ${symB}:`,
-                    display: `${symA} × 2 = ${valA * 2}   |   ${symA} + ${symB} = ${valA + valB}`,
-                    displayClass: 'text-lg sm:text-xl',
-                    choices: generateMathChoices(valB),
-                    answer: valB,
-                    hint: `Since ${symA} = ${valA}, subtract ${valA} from ${valA + valB}!`
-                });
+            if (family === 'rhythm') {
+                // 8 Varied Rhythm Templates scaled by age!
+                const templates = d.age <= 5
+                    ? [
+                        { seq: [0, 1, 0, 1, 0], ans: 1, hint: 'Two symbols take turns: A, B, A, B...' },
+                        { seq: [0, 0, 1, 0, 0], ans: 1, hint: 'Two of the first, then one of the second!' },
+                        { seq: [0, 1, 1, 0, 1], ans: 1, hint: 'One of the first, then TWO of the second!' }
+                    ]
+                    : d.age <= 7
+                        ? [
+                            { seq: [0, 1, 2, 0, 1], ans: 2, hint: 'Repeat the 3-symbol group in order!' },
+                            { seq: [0, 0, 1, 0, 0], ans: 1, hint: 'Count the repeating pairs: A, A, B...' },
+                            { seq: [0, 1, 1, 0, 1, 1, 0], ans: 1, hint: 'Pattern repeats: A, B, B...' },
+                            { seq: [0, 0, 1, 1, 0, 0, 1], ans: 1, hint: 'Each symbol appears twice in a row!' }
+                        ]
+                        : [
+                            { seq: [0, 1, 0, 2, 0, 1, 0], ans: 2, hint: 'Watch the alternating 4-step cycle: A, B, A, C!' },
+                            { seq: [0, 1, 1, 2, 0, 1, 1], ans: 2, hint: 'Find the repeating 4-symbol rhythm: A, B, B, C!' },
+                            { seq: [0, 1, 2, 3, 0, 1, 2], ans: 3, hint: 'Four different symbols repeat in order!' },
+                            { seq: [0, 0, 1, 2, 0, 0, 1], ans: 2, hint: 'Watch the 4-step group: A, A, B, C!' }
+                        ];
+                const t = templates[Math.floor(Math.random() * templates.length)];
+                const usedCount = Math.max(3, Math.max(...t.seq, t.ans) + 1);
+                const choicePool = shuffleArray(set.slice(0, usedCount));
+                return {
+                    prompt: '🧩 What comes NEXT in this rhythm?',
+                    display: `${t.seq.map(i => set[i]).join(' ')}  ❓`,
+                    displayClass: 'text-xl sm:text-2xl tracking-wider',
+                    choices: choicePool.slice(0, 3).includes(set[t.ans]) ? choicePool.slice(0, 3) : shuffleArray([set[t.ans], ...choicePool.filter(x => x !== set[t.ans]).slice(0, 2)]),
+                    answer: set[t.ans],
+                    hint: t.hint
+                };
             }
 
-            // Round 3: Growing / Stepping Logic Sequence
+            if (family === 'missing_mid') {
+                // Missing symbol in the MIDDLE (not the end!)
+                const pattern = d.age <= 6
+                    ? [set[0], set[1], set[0], set[1], set[0], set[1]]
+                    : [set[0], set[1], set[2], set[0], set[1], set[2]];
+                const hideIdx = Math.floor(Math.random() * (pattern.length - 2)) + 1;
+                const ans = pattern[hideIdx];
+                const shown = pattern.map((sym, i) => i === hideIdx ? '❓' : sym);
+                return {
+                    prompt: '🔍 Fill the MISSING spot in the middle!',
+                    display: shown.join(' '),
+                    displayClass: 'text-xl sm:text-2xl tracking-wider',
+                    choices: shuffleArray(set.slice(0, 3)),
+                    answer: ans,
+                    hint: 'Compare the first half of the pattern with the second half!'
+                };
+            }
+
+            if (family === 'growing_visual') {
+                // Growing visual clusters (e.g., ⭐ | ⭐⭐ | ⭐⭐⭐ | ?)
+                const sym = set[0];
+                const step = d.age >= 7 && Math.random() < 0.5 ? 2 : 1;
+                const base = step === 1 ? 1 : 2;
+                const g1 = sym.repeat(base);
+                const g2 = sym.repeat(base + step);
+                const g3 = sym.repeat(base + step * 2);
+                const ansCount = base + step * 3;
+                return {
+                    prompt: `📈 Growing Group! How many ${sym} come next?`,
+                    display: `${g1}  →  ${g2}  →  ${g3}  →  ?`,
+                    displayClass: 'text-lg sm:text-xl tracking-wide',
+                    choices: generateMathChoices(ansCount),
+                    answer: ansCount,
+                    hint: `Each group adds +${step} more ${sym}!`
+                };
+            }
+
+            if (family === 'matrix_grid') {
+                // Visual Latin-Square Pattern Grid (complete bottom-right tile!)
+                if (d.age <= 6) {
+                    // 2x2 Swap Grid: Row 1 [A, B], Row 2 [B, ?]
+                    const a = set[0], b = set[1];
+                    return {
+                        prompt: '⬜ Complete the 2×2 Pattern Box!',
+                        display: `${a}  ${b}<br>${b}  ❓`,
+                        displayClass: 'text-2xl sm:text-3xl tracking-widest',
+                        choices: shuffleArray(set.slice(0, 3)),
+                        answer: a,
+                        hint: 'Each row and column has both symbols!'
+                    };
+                }
+                // 3x3 Shifted Row Grid (classic IQ matrix!)
+                const a = set[0], b = set[1], c = set[2];
+                const variant = Math.random() < 0.5;
+                const rows = variant
+                    ? [[a, b, c], [b, c, a], [c, a, '❓']]
+                    : [[a, b, c], [c, a, b], [b, c, '❓']];
+                const ans = variant ? b : a;
+                return {
+                    prompt: '🟦 Complete the 3×3 Pattern Grid!',
+                    display: rows.map(r => r.join('  ')).join('<br>'),
+                    displayClass: 'text-xl sm:text-2xl tracking-widest leading-snug',
+                    choices: shuffleArray([a, b, c]),
+                    answer: ans,
+                    hint: 'Every row and column has each of the 3 symbols once!'
+                };
+            }
+
+            if (family === 'emoji_algebra') {
+                // 5 Varied Emoji Algebra Formulas!
+                const symA = set[0], symB = set[1];
+                if (d.age <= 6) {
+                    if (Math.random() < 0.5) {
+                        const valA = Math.floor(Math.random() * 5) + 2;
+                        return {
+                            prompt: `🔐 Secret Code! What is ${symA} worth?`,
+                            display: `${symA} + ${symA} = ${valA * 2}`,
+                            displayClass: 'text-2xl sm:text-3xl',
+                            choices: generateMathChoices(valA),
+                            answer: valA,
+                            hint: `What same number plus itself makes ${valA * 2}?`
+                        };
+                    }
+                    const valA = Math.floor(Math.random() * 5) + 2;
+                    const extra = Math.floor(Math.random() * 4) + 2;
+                    return {
+                        prompt: `🔐 Secret Code! What is ${symA} worth?`,
+                        display: `${symA} + ${extra} = ${valA + extra}`,
+                        displayClass: 'text-2xl sm:text-3xl',
+                        choices: generateMathChoices(valA),
+                        answer: valA,
+                        hint: `What number plus ${extra} equals ${valA + extra}?`
+                    };
+                } else if (d.age <= 8) {
+                    const roll = Math.random();
+                    const valA = Math.floor(Math.random() * 6) + 3;
+                    const valB = Math.floor(Math.random() * 5) + 2;
+                    if (roll < 0.34) {
+                        return {
+                            prompt: `🔐 Crack the Code! Find ${symA}:`,
+                            display: `${symA} + ${symA} + ${symA} = ${valA * 3}`,
+                            displayClass: 'text-2xl sm:text-3xl',
+                            choices: generateMathChoices(valA),
+                            answer: valA,
+                            hint: `Three equal ${symA}s add up to ${valA * 3}!`
+                        };
+                    } else if (roll < 0.67) {
+                        return {
+                            prompt: `🔐 Crack the Code! Find ${symB}:`,
+                            display: `${symA} = ${valA}   |   ${symA} + ${symB} = ${valA + valB}`,
+                            displayClass: 'text-lg sm:text-xl',
+                            choices: generateMathChoices(valB),
+                            answer: valB,
+                            hint: `Replace ${symA} with ${valA}: ${valA} + ? = ${valA + valB}`
+                        };
+                    } else {
+                        const bigA = valA + valB;
+                        return {
+                            prompt: `🔐 Subtraction Code! Find ${symB}:`,
+                            display: `${symA} = ${bigA}   |   ${symA} − ${symB} = ${valA}`,
+                            displayClass: 'text-lg sm:text-xl',
+                            choices: generateMathChoices(valB),
+                            answer: valB,
+                            hint: `What do you subtract from ${bigA} to get ${valA}?`
+                        };
+                    }
+                } else {
+                    const roll = Math.random();
+                    const valA = Math.floor(Math.random() * 7) + 3;
+                    const valB = Math.floor(Math.random() * 7) + 2;
+                    if (roll < 0.34) {
+                        return {
+                            prompt: `🔐 Multiply Code! Find ${symB}:`,
+                            display: `${symA} + ${symA} = ${valA * 2}   |   ${symA} × ${symB} = ${valA * valB}`,
+                            displayClass: 'text-lg sm:text-xl',
+                            choices: generateMathChoices(valB),
+                            answer: valB,
+                            hint: `Since ${symA} = ${valA}, what times ${valA} equals ${valA * valB}?`
+                        };
+                    } else if (roll < 0.67) {
+                        const bigA = valA + valB + 2;
+                        return {
+                            prompt: `🔐 Two-Step Code! Find ${symB}:`,
+                            display: `${symA} − 2 = ${bigA - 2}   |   ${symA} − ${symB} = ${bigA - valB}`,
+                            displayClass: 'text-lg sm:text-xl',
+                            choices: generateMathChoices(valB),
+                            answer: valB,
+                            hint: `First find ${symA} (${bigA}), then solve ${bigA} − ${symB}!`
+                        };
+                    } else {
+                        return {
+                            prompt: `🔐 Triple Code! Find ${symA} + ${symB}:`,
+                            display: `${symA} × 3 = ${valA * 3}   |   ${symB} × 2 = ${valB * 2}`,
+                            displayClass: 'text-lg sm:text-xl',
+                            choices: generateMathChoices(valA + valB),
+                            answer: valA + valB,
+                            hint: `${symA} = ${valA} and ${symB} = ${valB} — add them together!`
+                        };
+                    }
+                }
+            }
+
+            if (family === 'missing_num') {
+                // Missing number in the MIDDLE of a sequence!
+                const step = d.age <= 5 ? [1, 2][Math.floor(Math.random() * 2)]
+                    : d.age <= 7 ? [2, 3, 5, 10][Math.floor(Math.random() * 4)]
+                    : [3, 4, 6, 7, 8, 9, 12][Math.floor(Math.random() * 7)];
+                const goDown = d.age >= 7 && Math.random() < 0.45;
+                const start = goDown
+                    ? step * 5 + Math.floor(Math.random() * 10)
+                    : Math.floor(Math.random() * 12) + 1;
+                const seq = Array.from({ length: 5 }, (_, i) => goDown ? start - i * step : start + i * step);
+                const hideIdx = [1, 2, 3][Math.floor(Math.random() * 3)];
+                const ans = seq[hideIdx];
+                const shown = seq.map((n, i) => i === hideIdx ? '?' : n).join(', ');
+                return {
+                    prompt: '🔍 Find the MISSING number in the middle!',
+                    display: shown,
+                    displayClass: 'text-xl sm:text-2xl text-emerald-300',
+                    choices: generateMathChoices(ans),
+                    answer: ans,
+                    hint: goDown ? `The numbers count DOWN by ${step} each step!` : `The numbers count UP by ${step} each step!`
+                };
+            }
+
+            // Default family === 'number_seq': 7 Distinct Number Sequence Rules!
             if (d.age <= 6) {
-                const start = Math.floor(Math.random() * 5) + 1;
-                const step = d.age === 5 ? 1 : 2;
-                rounds.push({
-                    prompt: '🪜 Climb the Number Ladder! What comes next?',
-                    display: `${start}, ${start + step}, ${start + step * 2}, ${start + step * 3}, ?`,
-                    displayClass: 'text-2xl sm:text-3xl text-emerald-300',
-                    choices: generateMathChoices(start + step * 4),
-                    answer: start + step * 4,
-                    hint: `Count up by ${step} each time!`
-                });
-            } else if (d.age <= 8) {
-                const start = Math.floor(Math.random() * 6) + 2;
-                // Growing gap: +1, +2, +3, +4
-                const n1 = start, n2 = n1 + 2, n3 = n2 + 3, n4 = n3 + 4, ans = n4 + 5;
-                rounds.push({
-                    prompt: '🚀 Tricky Growing Pattern! What comes next?',
-                    display: `${n1}, ${n2}, ${n3}, ${n4}, ?`,
+                const goDown = d.age === 6 && Math.random() < 0.4;
+                const step = d.age === 5 ? [1, 2][Math.floor(Math.random() * 2)] : [2, 3, 5, 10][Math.floor(Math.random() * 4)];
+                const start = goDown ? step * 5 + Math.floor(Math.random() * 5) : Math.floor(Math.random() * 8) + 1;
+                const seq = Array.from({ length: 4 }, (_, i) => goDown ? start - i * step : start + i * step);
+                const ans = goDown ? start - 4 * step : start + 4 * step;
+                return {
+                    prompt: goDown ? '🛷 Count Down Pattern! What comes next?' : '🪜 Number Ladder! What comes next?',
+                    display: `${seq.join(', ')}, ?`,
                     displayClass: 'text-2xl sm:text-3xl text-emerald-300',
                     choices: generateMathChoices(ans),
                     answer: ans,
-                    hint: 'Look at the jumps: +2, then +3, then +4... what jump is next?'
-                });
+                    hint: goDown ? `Subtract ${step} each time!` : `Add ${step} each time!`
+                };
+            } else if (d.age <= 8) {
+                const mode = Math.floor(Math.random() * 3);
+                if (mode === 0) {
+                    // Growing gap with varied starting jump (+1/+2/+3)
+                    const start = Math.floor(Math.random() * 8) + 2;
+                    const j0 = Math.random() < 0.5 ? 1 : 2;
+                    const n1 = start, n2 = n1 + j0, n3 = n2 + j0 + 1, n4 = n3 + j0 + 2, ans = n4 + j0 + 3;
+                    return {
+                        prompt: '🚀 Growing Jump Pattern! What comes next?',
+                        display: `${n1}, ${n2}, ${n3}, ${n4}, ?`,
+                        displayClass: 'text-2xl sm:text-3xl text-emerald-300',
+                        choices: generateMathChoices(ans),
+                        answer: ans,
+                        hint: `Jumps grow by +1 each step: +${j0}, +${j0 + 1}, +${j0 + 2}...`
+                    };
+                } else if (mode === 1) {
+                    // Countdown from non-multiple start!
+                    const step = [3, 4, 5, 6][Math.floor(Math.random() * 4)];
+                    const start = step * 5 + Math.floor(Math.random() * 9) + 2;
+                    const seq = [start, start - step, start - step * 2, start - step * 3];
+                    return {
+                        prompt: '📉 Countdown Sequence! What comes next?',
+                        display: `${seq.join(', ')}, ?`,
+                        displayClass: 'text-2xl sm:text-3xl text-emerald-300',
+                        choices: generateMathChoices(start - step * 4),
+                        answer: start - step * 4,
+                        hint: `Each number goes down by ${step}!`
+                    };
+                } else {
+                    // Alternating +a, -b with randomized a & b!
+                    const up = [3, 4, 5][Math.floor(Math.random() * 3)];
+                    const down = [1, 2][Math.floor(Math.random() * 2)];
+                    const s = Math.floor(Math.random() * 8) + 4;
+                    const seq = [s, s + up, s + up - down, s + up * 2 - down, s + up * 2 - down * 2];
+                    const ans = seq[4] + up;
+                    return {
+                        prompt: '🎢 Up-and-Down Pattern! What comes next?',
+                        display: `${seq.join(', ')}, ?`,
+                        displayClass: 'text-2xl sm:text-3xl text-emerald-300',
+                        choices: generateMathChoices(ans),
+                        answer: ans,
+                        hint: `Alternates +${up}, then −${down}!`
+                    };
+                }
             } else {
-                // Doubling or alternating pattern for ages 9-10
-                if (Math.random() < 0.5) {
-                    const base = Math.floor(Math.random() * 3) + 2; // 2, 3, or 4
-                    rounds.push({
+                // Ages 9-10: 4 rich rules — Halving, Doubling (varied bases), Fibonacci-add, or Random Up/Down!
+                const mode = Math.floor(Math.random() * 4);
+                if (mode === 0) {
+                    const end = [3, 4, 5, 6, 7][Math.floor(Math.random() * 5)];
+                    return {
+                        prompt: '✂️ Halving Pattern! What comes next?',
+                        display: `${end * 16}, ${end * 8}, ${end * 4}, ${end * 2}, ?`,
+                        displayClass: 'text-2xl sm:text-3xl text-emerald-300',
+                        choices: generateMathChoices(end),
+                        answer: end,
+                        hint: 'Each number is HALF (÷ 2) of the one before it!'
+                    };
+                } else if (mode === 1) {
+                    const base = [2, 3, 4, 5, 6][Math.floor(Math.random() * 5)];
+                    return {
                         prompt: '⚡ Doubling Pattern! What comes next?',
                         display: `${base}, ${base * 2}, ${base * 4}, ${base * 8}, ?`,
                         displayClass: 'text-2xl sm:text-3xl text-emerald-300',
                         choices: generateMathChoices(base * 16),
                         answer: base * 16,
                         hint: 'Each number doubles (× 2) from the one before it!'
-                    });
+                    };
+                } else if (mode === 2) {
+                    // Fibonacci-style sum of previous two!
+                    const a = Math.floor(Math.random() * 4) + 1;
+                    const b = Math.floor(Math.random() * 4) + 2;
+                    const c = a + b, e = b + c, f = c + e, ans = e + f;
+                    return {
+                        prompt: '🌀 Add-the-Last-Two Pattern! What comes next?',
+                        display: `${a}, ${b}, ${c}, ${e}, ${f}, ?`,
+                        displayClass: 'text-xl sm:text-2xl text-emerald-300',
+                        choices: generateMathChoices(ans),
+                        answer: ans,
+                        hint: `Add the two numbers before it: ${e} + ${f}!`
+                    };
                 } else {
-                    const s = Math.floor(Math.random() * 5) + 3;
-                    // +4, -1, +4, -1, +4
-                    const seq = [s, s + 4, s + 3, s + 7, s + 6];
-                    const ans = s + 10;
-                    rounds.push({
+                    const up = [5, 6, 7, 8][Math.floor(Math.random() * 4)];
+                    const down = [2, 3][Math.floor(Math.random() * 2)];
+                    const s = Math.floor(Math.random() * 9) + 5;
+                    const seq = [s, s + up, s + up - down, s + up * 2 - down, s + up * 2 - down * 2];
+                    const ans = seq[4] + up;
+                    return {
                         prompt: '🎢 Up-and-Down Pattern! What comes next?',
                         display: `${seq.join(', ')}, ?`,
                         displayClass: 'text-2xl sm:text-3xl text-emerald-300',
                         choices: generateMathChoices(ans),
                         answer: ans,
-                        hint: 'The pattern alternates: +4, then −1, +4, then −1!'
-                    });
+                        hint: `Alternates +${up}, then −${down}!`
+                    };
                 }
             }
+        }
 
-            return rounds;
+        function makePatternCodeRounds(diff) {
+            const d = diff || getDifficultyProfile();
+            const allFamilies = ['rhythm', 'missing_mid', 'growing_visual', 'matrix_grid', 'emoji_algebra', 'missing_num', 'number_seq'];
+            // Pull 3 DIFFERENT families from a persistent shuffle bag so consecutive games don't repeat the same 3!
+            const picked = [];
+            while (picked.length < 3) {
+                if (patternFamilyDeck.length === 0) {
+                    patternFamilyDeck = shuffleArray(allFamilies);
+                }
+                const next = patternFamilyDeck.pop();
+                if (!picked.includes(next)) picked.push(next);
+            }
+            return picked.map(fam => makePatternFamilyRound(fam, d));
         }
 
         function initPatternCodeMiniGame() {
@@ -5011,9 +5805,10 @@
             }
         }
 
-        // --- Mini-Game 6: Festive Math Mix (Age 5-10 & Level Adaptive!) ---
+        // --- Mini-Game 7: Seasonal Math Mix (Equations + Comparisons + Word Stories + True/False!) ---
         function makeMathMixRounds(rawEmoji, diff) {
             const d = diff || getDifficultyProfile();
+            const seasonCfg = SEASONS[currentZoneId] || SEASONS.winter;
             const types = shuffleArray(d.mathTypes).slice(0, 3);
             return types.map(type => {
                 if (type === 'count') {
@@ -5023,40 +5818,48 @@
                         display: Array(n).fill(rawEmoji).join(' '),
                         displayClass: 'text-2xl sm:text-3xl tracking-widest',
                         answer: n,
+                        choices: generateMathChoices(n),
                         hint: 'Count each icon one by one!'
                     };
                 } else if (type === 'add') {
                     const a = Math.floor(Math.random() * (d.addMax - d.addMin + 1)) + d.addMin;
                     const b = Math.floor(Math.random() * (d.addMax - d.addMin + 1)) + d.addMin;
+                    const ans = a + b;
                     return {
-                        prompt: '➕ Solve the Festive Sum!',
+                        prompt: `➕ Solve the ${seasonCfg.name} Sum!`,
                         display: `${a} + ${b} = ?`,
                         displayClass: 'text-3xl sm:text-4xl',
-                        answer: a + b,
+                        answer: ans,
+                        choices: generateMathChoices(ans),
                         hint: 'Add the tens and ones carefully!'
                     };
                 } else if (type === 'sub') {
                     const a = Math.floor(Math.random() * (d.subMax - d.subMin + 1)) + d.subMin;
                     const maxB = Math.max(2, Math.min(a - 1, Math.round(a * 0.65)));
                     const b = Math.floor(Math.random() * (maxB - 1)) + 1;
+                    const ans = a - b;
                     return {
-                        prompt: '➖ Solve the Cozy Subtraction!',
+                        prompt: `➖ Solve the ${seasonCfg.name} Subtraction!`,
                         display: `${a} − ${b} = ?`,
                         displayClass: 'text-3xl sm:text-4xl',
-                        answer: a - b,
+                        answer: ans,
+                        choices: generateMathChoices(ans),
                         hint: 'Try counting backward to subtract!'
                     };
                 } else if (type === 'missing') {
                     const maxM = d.missingMax || 10;
                     const a = Math.floor(Math.random() * (maxM - 2)) + 2;
-                    const miss = Math.floor(Math.random() * (maxM - 1)) + 2;
-                    return {
-                        prompt: '❓ Find the Missing Number!',
-                        display: `${a} + ? = ${a + miss}`,
-                        displayClass: 'text-3xl sm:text-4xl',
-                        answer: miss,
-                        hint: `How many more do you add to ${a} to reach ${a + miss}?`
-                    };
+                    const b = Math.floor(Math.random() * (maxM - 1)) + 2;
+                    const form = Math.floor(Math.random() * 4);
+                    if (form === 0) {
+                        return { prompt: '❓ Find the Missing Number!', display: `${a} + ? = ${a + b}`, displayClass: 'text-3xl sm:text-4xl', answer: b, choices: generateMathChoices(b), hint: `How many more from ${a} to ${a + b}?` };
+                    } else if (form === 1) {
+                        return { prompt: '❓ Find the Missing Number!', display: `? + ${b} = ${a + b}`, displayClass: 'text-3xl sm:text-4xl', answer: a, choices: generateMathChoices(a), hint: `What plus ${b} equals ${a + b}?` };
+                    } else if (form === 2) {
+                        return { prompt: '❓ Find the Missing Number!', display: `${a + b} − ? = ${a}`, displayClass: 'text-3xl sm:text-4xl', answer: b, choices: generateMathChoices(b), hint: `How much did we take away from ${a + b}?` };
+                    } else {
+                        return { prompt: '❓ Find the Missing Number!', display: `? − ${b} = ${a}`, displayClass: 'text-3xl sm:text-4xl', answer: a + b, choices: generateMathChoices(a + b), hint: `Add ${a} and ${b} back together!` };
+                    }
                 } else if (type === 'double_half') {
                     const maxD = d.doubleMax || 10;
                     if (Math.random() < 0.5) {
@@ -5066,6 +5869,7 @@
                             display: `Double ${n} = ?`,
                             displayClass: 'text-2xl sm:text-3xl',
                             answer: n * 2,
+                            choices: generateMathChoices(n * 2),
                             hint: `Double means ${n} + ${n}!`
                         };
                     } else {
@@ -5075,6 +5879,7 @@
                             display: `Half of ${half * 2} = ?`,
                             displayClass: 'text-2xl sm:text-3xl',
                             answer: half,
+                            choices: generateMathChoices(half),
                             hint: `Split ${half * 2} into two equal parts!`
                         };
                     }
@@ -5082,10 +5887,11 @@
                     const a = d.multA[Math.floor(Math.random() * d.multA.length)];
                     const b = Math.floor(Math.random() * (d.multBMax - 2)) + 2;
                     return {
-                        prompt: '✖️ Multiply the Snowflake Groups!',
+                        prompt: `✖️ Multiply the ${seasonCfg.emoji} Groups!`,
                         display: `${a} × ${b} = ?`,
                         displayClass: 'text-3xl sm:text-4xl',
                         answer: a * b,
+                        choices: generateMathChoices(a * b),
                         hint: `Think of ${b} groups of ${a}!`
                     };
                 } else if (type === 'div') {
@@ -5096,41 +5902,156 @@
                         display: `${div * quot} ÷ ${div} = ?`,
                         displayClass: 'text-3xl sm:text-4xl',
                         answer: quot,
+                        choices: generateMathChoices(quot),
                         hint: `What times ${div} equals ${div * quot}?`
                     };
                 } else if (type === 'missing_factor') {
                     const a = d.multA[Math.floor(Math.random() * d.multA.length)];
                     const b = Math.floor(Math.random() * (d.multBMax - 2)) + 2;
+                    const swap = Math.random() < 0.5;
                     return {
                         prompt: '❓ Find the Missing Factor!',
-                        display: `? × ${a} = ${a * b}`,
+                        display: swap ? `${a} × ? = ${a * b}` : `? × ${a} = ${a * b}`,
                         displayClass: 'text-3xl sm:text-4xl',
                         answer: b,
+                        choices: generateMathChoices(b),
                         hint: `How many ${a}s make ${a * b}?`
                     };
                 } else if (type === 'two_step') {
                     const a = Math.floor(Math.random() * 6) + 3;
-                    const b = Math.floor(Math.random() * 6) + 2;
-                    const c = Math.floor(Math.random() * 12) + 3;
+                    const b = Math.floor(Math.random() * 5) + 2;
+                    const c = Math.floor(Math.random() * 8) + 2;
+                    const form = Math.floor(Math.random() * 3);
+                    if (form === 0) {
+                        const ans = a * b + c;
+                        return { prompt: '🧩 Solve Both Steps!', display: `(${a} × ${b}) + ${c} = ?`, displayClass: 'text-2xl sm:text-3xl', answer: ans, choices: generateMathChoices(ans), hint: `First solve ${a} × ${b}, then add ${c}!` };
+                    } else if (form === 1) {
+                        const subC = Math.min(c, a * b - 2);
+                        const ans = a * b - subC;
+                        return { prompt: '🧩 Solve Both Steps!', display: `(${a} × ${b}) − ${subC} = ?`, displayClass: 'text-2xl sm:text-3xl', answer: ans, choices: generateMathChoices(ans), hint: `First solve ${a} × ${b}, then subtract ${subC}!` };
+                    } else {
+                        const ans = (a + b) * Math.min(5, c);
+                        const multC = Math.min(5, c);
+                        return { prompt: '🧩 Solve Parentheses First!', display: `(${a} + ${b}) × ${multC} = ?`, displayClass: 'text-2xl sm:text-3xl', answer: ans, choices: generateMathChoices(ans), hint: `Add ${a} + ${b} first, then multiply by ${multC}!` };
+                    }
+                } else if (type === 'compare') {
+                    // Comparison (<, =, >) between two numbers or expressions!
+                    let leftStr, rightStr, leftVal, rightVal;
+                    if (d.age <= 6) {
+                        const a = Math.floor(Math.random() * 7) + 2;
+                        const b = Math.floor(Math.random() * 6) + 1;
+                        leftVal = a + b;
+                        leftStr = `${a} + ${b}`;
+                        const roll = Math.random();
+                        rightVal = roll < 0.34 ? leftVal : (roll < 0.67 ? leftVal + Math.floor(Math.random() * 3) + 1 : Math.max(1, leftVal - Math.floor(Math.random() * 3) - 1));
+                        rightStr = String(rightVal);
+                    } else if (d.age <= 8) {
+                        const a = Math.floor(Math.random() * 10) + 4;
+                        const b = Math.floor(Math.random() * 8) + 2;
+                        leftVal = a + b;
+                        leftStr = `${a} + ${b}`;
+                        const c = Math.floor(Math.random() * 10) + 4;
+                        const d2 = Math.floor(Math.random() * 8) + 2;
+                        rightVal = c + d2;
+                        rightStr = `${c} + ${d2}`;
+                    } else {
+                        const a = [3, 4, 5, 6, 7, 8][Math.floor(Math.random() * 6)];
+                        const b = Math.floor(Math.random() * 6) + 2;
+                        leftVal = a * b;
+                        leftStr = `${a} × ${b}`;
+                        const roll = Math.random();
+                        if (roll < 0.34) {
+                            const addK = Math.floor(leftVal / 2);
+                            rightVal = leftVal;
+                            rightStr = `${addK} + ${leftVal - addK}`;
+                        } else {
+                            const c = [3, 4, 5, 6, 7, 8][Math.floor(Math.random() * 6)];
+                            const d2 = Math.floor(Math.random() * 6) + 2;
+                            rightVal = c * d2;
+                            rightStr = `${c} × ${d2}`;
+                        }
+                    }
+                    const ans = leftVal < rightVal ? '<' : (leftVal > rightVal ? '>' : '=');
                     return {
-                        prompt: '🧩 Solve Both Steps!',
-                        display: `(${a} × ${b}) + ${c} = ?`,
-                        displayClass: 'text-2xl sm:text-3xl',
-                        answer: a * b + c,
-                        hint: `First solve ${a} × ${b}, then add ${c}!`
+                        prompt: '🐊 Pick the right sign (<, =, or >)!',
+                        display: `${leftStr}   ⬜   ${rightStr}`,
+                        displayClass: 'text-2xl sm:text-3xl text-sky-200',
+                        answer: ans,
+                        choices: ['<', '=', '>'],
+                        hint: `Left side is ${leftVal} and Right side is ${rightVal}!`
+                    };
+                } else if (type === 'true_false') {
+                    // Quick True or False Equation Check!
+                    let lhs = '', trueVal = 0;
+                    if (d.age >= 9 && Math.random() < 0.5) {
+                        const a = [3, 4, 5, 6, 7, 8, 9][Math.floor(Math.random() * 7)];
+                        const b = Math.floor(Math.random() * 7) + 2;
+                        lhs = `${a} × ${b}`;
+                        trueVal = a * b;
+                    } else if (Math.random() < 0.5) {
+                        const a = Math.floor(Math.random() * (d.addMax - d.addMin + 1)) + d.addMin;
+                        const b = Math.floor(Math.random() * (d.addMax - d.addMin + 1)) + d.addMin;
+                        lhs = `${a} + ${b}`;
+                        trueVal = a + b;
+                    } else {
+                        const a = Math.floor(Math.random() * (d.subMax - d.subMin + 1)) + d.subMin;
+                        const b = Math.max(1, Math.floor(Math.random() * Math.max(2, a - 2)) + 1);
+                        lhs = `${a} − ${b}`;
+                        trueVal = a - b;
+                    }
+                    const isTrue = Math.random() < 0.5;
+                    const shownVal = isTrue ? trueVal : Math.max(1, trueVal + (Math.random() < 0.5 ? 2 : -1));
+                    const ans = isTrue ? '✅ True' : '❌ False';
+                    return {
+                        prompt: '⚡ True or False? Check the math!',
+                        display: `${lhs} = ${shownVal}`,
+                        displayClass: 'text-3xl sm:text-4xl text-amber-200',
+                        answer: ans,
+                        choices: ['✅ True', '❌ False'],
+                        hint: `Solve ${lhs} carefully to check if it equals ${shownVal}!`
                     };
                 } else {
-                    const step = d.seqSteps[Math.floor(Math.random() * d.seqSteps.length)];
-                    const start = (Math.floor(Math.random() * 4) + 1) * step;
-                    return {
-                        prompt: '🌟 Complete the Number Pattern!',
-                        display: `${start}, ${start + step}, ${start + step * 2}, ?`,
-                        displayClass: 'text-2xl sm:text-3xl text-amber-300',
-                        answer: start + step * 3,
-                        hint: `Each number jumps up by ${step}!`
-                    };
+                    // Seasonal Mini Word Story!
+                    const helper = ['Dr. Dog', 'Dr. Bear', 'Nurse Cat'][Math.floor(Math.random() * 3)];
+                    if (d.age >= 8 && Math.random() < 0.45) {
+                        const baskets = Math.floor(Math.random() * 4) + 3;
+                        const each = Math.floor(Math.random() * (d.age >= 9 ? 7 : 4)) + 2;
+                        const ans = baskets * each;
+                        return {
+                            prompt: `📖 ${seasonCfg.name} Rescue Story!`,
+                            display: `${helper} packed ${baskets} baskets with ${each} ${rawEmoji} in each. How many ${rawEmoji} in all?`,
+                            displayClass: 'text-sm sm:text-base leading-snug text-emerald-100',
+                            answer: ans,
+                            choices: generateMathChoices(ans),
+                            hint: `Multiply ${baskets} baskets × ${each} in each!`
+                        };
+                    } else if (Math.random() < 0.5) {
+                        const a = Math.floor(Math.random() * (d.addMax - d.addMin + 1)) + d.addMin;
+                        const b = Math.floor(Math.random() * Math.max(3, Math.round((d.addMax - d.addMin) * 0.7))) + Math.max(1, d.addMin);
+                        const ans = a + b;
+                        return {
+                            prompt: `📖 ${seasonCfg.name} Harvest Story!`,
+                            display: `${helper} picked ${a} ${rawEmoji} in the morning and ${b} more in the afternoon. How many ${rawEmoji} altogether?`,
+                            displayClass: 'text-sm sm:text-base leading-snug text-emerald-100',
+                            answer: ans,
+                            choices: generateMathChoices(ans),
+                            hint: `Add ${a} + ${b} together!`
+                        };
+                    } else {
+                        const a = Math.floor(Math.random() * (d.subMax - d.subMin + 1)) + d.subMin;
+                        const b = Math.max(1, Math.floor(Math.random() * Math.max(2, Math.round(a * 0.55))) + 1);
+                        const ans = a - b;
+                        return {
+                            prompt: `📖 ${seasonCfg.name} Clinic Story!`,
+                            display: `${helper} had ${a} ${rawEmoji} treats and gave ${b} to healed patients. How many ${rawEmoji} are left?`,
+                            displayClass: 'text-sm sm:text-base leading-snug text-emerald-100',
+                            answer: ans,
+                            choices: generateMathChoices(ans),
+                            hint: `Subtract ${b} from ${a}!`
+                        };
+                    }
                 }
-            }).map(q => ({ ...q, choices: generateMathChoices(q.answer) }));
+            });
         }
 
         function initMathMixMiniGame() {
@@ -5145,28 +6066,29 @@
             const mg = activeMiniGame;
             const r = mg.state.rounds[mg.state.roundIdx];
             const box = document.getElementById(mg.containerId);
+            const colsCls = r.choices.length === 2 ? 'grid-cols-2' : 'grid-cols-3';
             box.innerHTML = `
                 <div class="text-xs sm:text-sm font-bold text-amber-200">
                     Question ${mg.state.roundIdx + 1}/${mg.state.rounds.length}: ${r.prompt}
                 </div>
-                <div class="${r.displayClass} font-bold text-white bg-slate-800/90 py-3.5 px-2 rounded-2xl border-2 border-sky-400/50 leading-relaxed">
+                <div class="${r.displayClass} font-bold text-white bg-slate-800/90 py-3.5 px-3 rounded-2xl border-2 border-sky-400/50 leading-relaxed">
                     ${r.display}
                 </div>
-                <div class="grid grid-cols-3 gap-2.5">
-                    ${r.choices.map(num => `
-                        <button onclick="tapMathMixAnswer(${num})" class="bubble-btn bg-slate-800 hover:bg-slate-700 border-2 border-amber-400/80 rounded-2xl py-3.5 text-2xl sm:text-3xl font-bold text-white shadow-md">
-                            ${num}
+                <div class="grid ${colsCls} gap-2.5">
+                    ${r.choices.map((val, idx) => `
+                        <button onclick="tapMathMixAnswer(${idx})" class="bubble-btn bg-slate-800 hover:bg-slate-700 border-2 border-amber-400/80 rounded-2xl py-3.5 ${typeof val === 'string' && val.length > 3 ? 'text-lg sm:text-xl' : 'text-2xl sm:text-3xl'} font-bold text-white shadow-md">
+                            ${val}
                         </button>
                     `).join('')}
                 </div>
             `;
         }
 
-        function tapMathMixAnswer(num) {
+        function tapMathMixAnswer(choiceIdx) {
             const mg = activeMiniGame;
             if (!mg || mg.id !== 'math_mix' || mg.locked) return;
             const r = mg.state.rounds[mg.state.roundIdx];
-            if (num === r.answer) {
+            if (r.choices[choiceIdx] === r.answer) {
                 playSound('pickup');
                 if (mg.state.roundIdx + 1 < mg.state.rounds.length) {
                     mg.state.roundIdx++;
@@ -5180,6 +6102,361 @@
                 }
             } else {
                 mg.onMistake(r.hint);
+            }
+        }
+
+        // --- Mini-Game 8: Number Line Bullseye (Visual Spatial Estimation & Hop Jumps!) ---
+        function makeNumberLineRounds(diff) {
+            const d = diff || getDifficultyProfile();
+            const rounds = [];
+            const modes = shuffleArray(['pin', 'hop', 'pin']);
+
+            modes.forEach(mode => {
+                if (mode === 'pin') {
+                    // Place a glowing mystery flag along a clearly marked number line!
+                    let minV = 0, maxV = 10, step = 1;
+                    if (d.age === 5) { minV = 0; maxV = 10; step = 1; }
+                    else if (d.age === 6) { minV = 0; maxV = 20; step = 2; }
+                    else if (d.age === 7) { minV = 0; maxV = 50; step = 5; }
+                    else if (d.age <= 9) { minV = 0; maxV = 100; step = 5; }
+                    else { minV = 0; maxV = 200; step = 10; }
+
+                    const slots = [];
+                    for (let v = minV + step; v < maxV; v += step) {
+                        if (v !== (minV + maxV) / 2 || Math.random() < 0.35) slots.push(v);
+                    }
+                    const answer = slots[Math.floor(Math.random() * slots.length)];
+                    const pct = Math.round(((answer - minV) / (maxV - minV)) * 100);
+
+                    // Build 3 clearly distinct choices spaced by at least 1 step so estimation is fair!
+                    const choiceSet = new Set([answer]);
+                    const offsets = shuffleArray([-3, -2, -1, 1, 2, 3]);
+                    for (const off of offsets) {
+                        if (choiceSet.size >= 3) break;
+                        const cand = answer + off * step;
+                        if (cand > minV && cand < maxV) choiceSet.add(cand);
+                    }
+                    while (choiceSet.size < 3) choiceSet.add(Math.min(maxV - step, answer + choiceSet.size * step));
+
+                    rounds.push({
+                        mode: 'pin',
+                        prompt: '🎯 Where is the mystery flag pointing on the number line?',
+                        minV,
+                        midV: Math.round((minV + maxV) / 2),
+                        maxV,
+                        pct,
+                        markerEmoji: '🚩',
+                        choices: shuffleArray(Array.from(choiceSet)),
+                        answer,
+                        hint: `Look at halfway (${Math.round((minV + maxV) / 2)}) and estimate where the flag sits!`
+                    });
+                } else {
+                    // Hop Jump on the Number Line!
+                    let minV = 0, maxV = 12, start, hop;
+                    if (d.age === 5) {
+                        maxV = 12; start = Math.floor(Math.random() * 6) + 2; hop = Math.floor(Math.random() * 4) + 1;
+                    } else if (d.age === 6) {
+                        maxV = 20; start = Math.floor(Math.random() * 10) + 4; hop = (Math.random() < 0.65 ? 1 : -1) * (Math.floor(Math.random() * 5) + 2);
+                    } else if (d.age <= 8) {
+                        maxV = 50; start = Math.floor(Math.random() * 26) + 12; hop = (Math.random() < 0.5 ? 1 : -1) * (Math.floor(Math.random() * 11) + 4);
+                    } else {
+                        maxV = 100; start = Math.floor(Math.random() * 50) + 25; hop = (Math.random() < 0.5 ? 1 : -1) * (Math.floor(Math.random() * 20) + 7);
+                    }
+                    if (start + hop < 1) hop = Math.abs(hop);
+                    if (start + hop > maxV - 1) hop = -Math.abs(hop);
+                    const answer = start + hop;
+                    const startPct = Math.round(((start - minV) / (maxV - minV)) * 100);
+                    const dirWord = hop > 0 ? `forward +${hop} ➡️` : `backward −${Math.abs(hop)} ⬅️`;
+                    const hopper = ['🐸', '🐰', '🦊'][Math.floor(Math.random() * 3)];
+
+                    rounds.push({
+                        mode: 'hop',
+                        prompt: `${hopper} Start at <strong>${start}</strong> and hop <strong>${dirWord}</strong>! Where do you land?`,
+                        minV,
+                        midV: Math.round((minV + maxV) / 2),
+                        maxV,
+                        pct: startPct,
+                        startVal: start,
+                        hop,
+                        markerEmoji: hopper,
+                        choices: generateMathChoices(answer),
+                        answer,
+                        hint: hop > 0 ? `Count forward: ${start} + ${hop}!` : `Count backward: ${start} − ${Math.abs(hop)}!`
+                    });
+                }
+            });
+
+            return rounds;
+        }
+
+        function initNumberLineMiniGame() {
+            activeMiniGame.state = {
+                roundIdx: 0,
+                rounds: makeNumberLineRounds(activeMiniGame.diff)
+            };
+            renderNumberLineMiniGame();
+        }
+
+        function renderNumberLineMiniGame() {
+            const mg = activeMiniGame;
+            const r = mg.state.rounds[mg.state.roundIdx];
+            const box = document.getElementById(mg.containerId);
+            box.innerHTML = `
+                <div class="text-xs sm:text-sm font-bold text-amber-200">
+                    Target ${mg.state.roundIdx + 1}/${mg.state.rounds.length}: ${r.prompt}
+                </div>
+                <div class="bg-slate-800/90 border-2 border-cyan-400/60 rounded-2xl px-4 pt-9 pb-3 relative">
+                    <div class="relative h-3 bg-slate-950 rounded-full border border-slate-600">
+                        <div class="absolute top-0 bottom-0 left-0 bg-gradient-to-r from-cyan-500/70 to-emerald-400/70 rounded-full" style="width:${r.pct}%"></div>
+                        ${[0, 25, 50, 75, 100].map(t => `<div class="absolute -top-1.5 w-0.5 h-6 bg-slate-400/70" style="left:${t}%"></div>`).join('')}
+                        <div class="absolute -top-8 -translate-x-1/2 flex flex-col items-center" style="left:${r.pct}%">
+                            <span class="text-2xl leading-none">${r.markerEmoji}</span>
+                            ${r.mode === 'hop' ? `<span class="text-[10px] font-bold bg-slate-900 text-amber-300 px-1 rounded border border-amber-400/50">${r.startVal}</span>` : ''}
+                        </div>
+                    </div>
+                    <div class="flex items-center justify-between text-xs sm:text-sm font-bold text-cyan-200 mt-3">
+                        <span>${r.minV}</span>
+                        <span class="text-slate-400">${r.midV}</span>
+                        <span>${r.maxV}</span>
+                    </div>
+                </div>
+                <div class="grid grid-cols-3 gap-2.5">
+                    ${r.choices.map((val, idx) => `
+                        <button onclick="tapNumberLineAnswer(${idx})" class="bubble-btn bg-slate-800 hover:bg-slate-700 border-2 border-cyan-400/80 rounded-2xl py-3.5 text-2xl sm:text-3xl font-bold text-white shadow-md">
+                            ${val}
+                        </button>
+                    `).join('')}
+                </div>
+            `;
+        }
+
+        function tapNumberLineAnswer(choiceIdx) {
+            const mg = activeMiniGame;
+            if (!mg || mg.id !== 'number_line' || mg.locked) return;
+            const r = mg.state.rounds[mg.state.roundIdx];
+            if (r.choices[choiceIdx] === r.answer) {
+                playSound('pickup');
+                if (mg.state.roundIdx + 1 < mg.state.rounds.length) {
+                    mg.state.roundIdx++;
+                    renderNumberLineMiniGame();
+                } else {
+                    mg.locked = true;
+                    scheduleMiniGameTimer(() => {
+                        if (!activeMiniGame || activeMiniGame.id !== 'number_line') return;
+                        mg.onWin();
+                    }, 220);
+                }
+            } else {
+                mg.onMistake(r.hint);
+            }
+        }
+
+        // --- Mini-Game 9: Animal Word Builder (Age-Calibrated Seasonal & Animal Spelling Scramble!) ---
+        const WORD_SCRAMBLE_POOL = [
+            // Tier 1: Ages 5-6 (Crisp 3-4 letter words)
+            { minAge: 5, maxAge: 7, word: 'FOX', emoji: '🦊', clue: 'Clever orange forest animal!' },
+            { minAge: 5, maxAge: 7, word: 'OWL', emoji: '🦉', clue: 'Hooting nighttime bird!' },
+            { minAge: 5, maxAge: 7, word: 'BAT', emoji: '🦇', clue: 'Spooky flyer in Autumn!' },
+            { minAge: 5, maxAge: 7, word: 'BEE', emoji: '🐝', clue: 'Buzzing honey maker!' },
+            { minAge: 5, maxAge: 7, word: 'SUN', emoji: '☀️', clue: 'Bright warm star of Summer!' },
+            { minAge: 5, maxAge: 7, word: 'DUCK', emoji: '🦆', clue: 'Quacking yellow puddle friend!' },
+            { minAge: 5, maxAge: 7, word: 'FROG', emoji: '🐸', clue: 'Green hopper that says ribbit!' },
+            { minAge: 5, maxAge: 7, word: 'BEAR', emoji: '🐻', clue: 'Big cuddly forest doctor!' },
+            { minAge: 5, maxAge: 7, word: 'SEAL', emoji: '🦭', clue: 'Flippered beach swimmer!' },
+            { minAge: 5, maxAge: 7, word: 'LAMB', emoji: '🐑', clue: 'Fluffy wool baby of Spring!' },
+            { minAge: 5, maxAge: 7, word: 'SNOW', emoji: '❄️', clue: 'Chilly white flakes in Winter!' },
+            { minAge: 5, maxAge: 7, word: 'RAIN', emoji: '🌧️', clue: 'Drops falling from Spring clouds!' },
+            { minAge: 5, maxAge: 7, word: 'LEAF', emoji: '🍂', clue: 'Falls from Autumn trees!' },
+            { minAge: 5, maxAge: 7, word: 'CORN', emoji: '🌽', clue: 'Golden Autumn cob crop!' },
+            { minAge: 5, maxAge: 7, word: 'MINT', emoji: '🌿', clue: 'Fresh green Spring herb!' },
+            { minAge: 5, maxAge: 7, word: 'CRAB', emoji: '🦀', clue: 'Red beach animal with claws!' },
+            { minAge: 5, maxAge: 7, word: 'STAR', emoji: '⭐', clue: 'Twinkles high in the night sky!' },
+            { minAge: 5, maxAge: 7, word: 'PEAR', emoji: '🍐', clue: 'Sweet green orchard fruit!' },
+            // Tier 2: Ages 7-8 (5-6 letter words)
+            { minAge: 7, maxAge: 9, word: 'BUNNY', emoji: '🐰', clue: 'Long-eared hopper of Spring!' },
+            { minAge: 7, maxAge: 9, word: 'APPLE', emoji: '🍎', clue: 'Crisp red Autumn harvest fruit!' },
+            { minAge: 7, maxAge: 9, word: 'BERRY', emoji: '🍒', clue: 'Bright red Winter holly treat!' },
+            { minAge: 7, maxAge: 9, word: 'MELON', emoji: '🍉', clue: 'Juicy striped Summer fruit!' },
+            { minAge: 7, maxAge: 9, word: 'TULIP', emoji: '🌷', clue: 'Colorful Spring garden bloom!' },
+            { minAge: 7, maxAge: 9, word: 'ROBIN', emoji: '🐦', clue: 'Red-breasted singing bird!' },
+            { minAge: 7, maxAge: 9, word: 'MOOSE', emoji: '🫎', clue: 'Big meadow friend with antlers!' },
+            { minAge: 7, maxAge: 9, word: 'SKUNK', emoji: '🦨', clue: 'Black-and-white striped tail friend!' },
+            { minAge: 7, maxAge: 9, word: 'BEACH', emoji: '🏖️', clue: 'Warm sandy Summer shore!' },
+            { minAge: 7, maxAge: 9, word: 'SCARF', emoji: '🧣', clue: 'Cozy wrap for a chilly neck!' },
+            { minAge: 7, maxAge: 9, word: 'ACORN', emoji: '🌰', clue: 'Squirrel favorite nut!' },
+            { minAge: 7, maxAge: 9, word: 'WHALE', emoji: '🐋', clue: 'Giant ocean mammal!' },
+            { minAge: 7, maxAge: 9, word: 'PANDA', emoji: '🐼', clue: 'Bamboo-loving black & white bear!' },
+            { minAge: 7, maxAge: 10, word: 'WALRUS', emoji: '🦭', clue: 'Arctic swimmer with two ivory tusks!' },
+            { minAge: 7, maxAge: 10, word: 'PUFFIN', emoji: '🐧', clue: 'Chilly seabird with a colorful beak!' },
+            { minAge: 7, maxAge: 10, word: 'TURTLE', emoji: '🐢', clue: 'Carries its domed shell everywhere!' },
+            { minAge: 7, maxAge: 10, word: 'BADGER', emoji: '🦡', clue: 'Striped-face Autumn burrower!' },
+            { minAge: 7, maxAge: 10, word: 'CARROT', emoji: '🥕', clue: 'Crunchy orange bunny snack!' },
+            { minAge: 7, maxAge: 10, word: 'GINGER', emoji: '🫚', clue: 'Warm spicy Winter root!' },
+            { minAge: 7, maxAge: 10, word: 'WINTER', emoji: '❄️', clue: 'Snowy season of sleds & cocoa!' },
+            { minAge: 7, maxAge: 10, word: 'AUTUMN', emoji: '🎃', clue: 'Season of pumpkins & falling leaves!' },
+            { minAge: 7, maxAge: 10, word: 'SUMMER', emoji: '☀️', clue: 'Sunny season of beaches & lagoons!' },
+            { minAge: 7, maxAge: 10, word: 'SPRING', emoji: '🌧️', clue: 'Rainy season of rainbows & blossoms!' },
+            // Tier 3: Ages 9-10 (7-8 letter words)
+            { minAge: 9, maxAge: 10, word: 'PENGUIN', emoji: '🐧', clue: 'Tuxedo bird that slides on ice!' },
+            { minAge: 9, maxAge: 10, word: 'PUMPKIN', emoji: '🎃', clue: 'Carved into a glowing Autumn lantern!' },
+            { minAge: 9, maxAge: 10, word: 'RAINBOW', emoji: '🌈', clue: 'Colorful arc in the rainy Spring sky!' },
+            { minAge: 9, maxAge: 10, word: 'BLOSSOM', emoji: '🌸', clue: 'Pink flower blooming on Spring trees!' },
+            { minAge: 9, maxAge: 10, word: 'DOLPHIN', emoji: '🐬', clue: 'Playful ocean jumper!' },
+            { minAge: 9, maxAge: 10, word: 'OCTOPUS', emoji: '🐙', clue: 'Clever sea creature with 8 arms!' },
+            { minAge: 9, maxAge: 10, word: 'LEOPARD', emoji: '🐆', clue: 'Spotted big cat of snowy peaks!' },
+            { minAge: 9, maxAge: 10, word: 'HARVEST', emoji: '🌾', clue: 'Gathering ripe crops in Autumn!' },
+            { minAge: 9, maxAge: 10, word: 'RACCOON', emoji: '🦝', clue: 'Bandit-masked woodland rascal!' },
+            { minAge: 9, maxAge: 10, word: 'FLAMINGO', emoji: '🦩', clue: 'Tall pink beach bird!' },
+            { minAge: 9, maxAge: 10, word: 'HEDGEHOG', emoji: '🦔', clue: 'Spiky garden friend with quills!' },
+            { minAge: 9, maxAge: 10, word: 'SQUIRREL', emoji: '🐿️', clue: 'Bushy-tailed acorn collector!' },
+            { minAge: 9, maxAge: 10, word: 'MUSHROOM', emoji: '🍄', clue: 'Spotted woodland toadstool crop!' }
+        ];
+        let wordScrambleDeck = [];
+
+        function scrambleWordLetters(word) {
+            const arr = word.split('');
+            let shuffled = shuffleArray(arr);
+            let tries = 0;
+            while (shuffled.join('') === word && tries < 15) {
+                shuffled = shuffleArray(arr);
+                tries++;
+            }
+            if (shuffled.join('') === word && shuffled.length >= 2) {
+                [shuffled[0], shuffled[1]] = [shuffled[1], shuffled[0]];
+            }
+            return shuffled.map((ch, idx) => ({ idx, ch, used: false }));
+        }
+
+        function drawWordScrambleRound(age) {
+            const eligible = WORD_SCRAMBLE_POOL.filter(w => w.minAge <= age && age <= w.maxAge);
+            const fallback = eligible.length >= 2 ? eligible : WORD_SCRAMBLE_POOL.filter(w => w.minAge <= age);
+            if (wordScrambleDeck.length === 0) {
+                wordScrambleDeck = shuffleArray(fallback);
+            }
+            let idx = wordScrambleDeck.findIndex(w => w.minAge <= age && age <= w.maxAge);
+            if (idx < 0) {
+                wordScrambleDeck = shuffleArray(fallback);
+                idx = 0;
+            }
+            const item = wordScrambleDeck.splice(idx, 1)[0];
+            return {
+                word: item.word,
+                emoji: item.emoji,
+                clue: item.clue,
+                tiles: scrambleWordLetters(item.word),
+                picked: [] // array of tile indices
+            };
+        }
+
+        function initWordScrambleMiniGame() {
+            const age = activeMiniGame.diff.age;
+            activeMiniGame.state = {
+                roundIdx: 0,
+                rounds: [drawWordScrambleRound(age), drawWordScrambleRound(age)]
+            };
+            renderWordScrambleMiniGame();
+        }
+
+        function renderWordScrambleMiniGame() {
+            const mg = activeMiniGame;
+            const r = mg.state.rounds[mg.state.roundIdx];
+            const box = document.getElementById(mg.containerId);
+            const slotsHtml = r.word.split('').map((_, i) => {
+                const tileIdx = r.picked[i];
+                const ch = tileIdx !== undefined ? r.tiles[tileIdx].ch : '';
+                return `<span class="w-9 h-10 sm:w-10 sm:h-11 rounded-xl border-2 ${ch ? 'border-emerald-400 bg-emerald-950/60 text-white' : 'border-slate-600 bg-slate-900/90 text-slate-500'} flex items-center justify-center text-lg sm:text-xl font-extrabold shadow-inner">${ch || '_'}</span>`;
+            }).join('');
+
+            box.innerHTML = `
+                <div class="text-xs sm:text-sm font-bold text-amber-200">
+                    Word ${mg.state.roundIdx + 1}/${mg.state.rounds.length}: Tap letters in order to spell it!
+                </div>
+                <div class="bg-slate-800/90 border-2 border-emerald-400/50 rounded-2xl p-2.5 flex flex-col items-center gap-1.5">
+                    <div class="flex items-center gap-2">
+                        <span class="text-3xl sm:text-4xl">${r.emoji}</span>
+                        <span class="text-xs sm:text-sm font-bold text-emerald-200 text-left">${r.clue}</span>
+                    </div>
+                    <div class="flex flex-wrap items-center justify-center gap-1.5 pt-1">${slotsHtml}</div>
+                </div>
+                <div class="flex flex-wrap items-center justify-center gap-2">
+                    ${r.tiles.map(t => {
+                        const cls = t.used
+                            ? 'bg-slate-900 border-slate-700 text-slate-600 opacity-45'
+                            : 'bg-slate-800 hover:bg-slate-700 border-amber-400/80 text-white';
+                        return `<button onclick="tapWordLetter(${t.idx})" class="bubble-btn ${cls} border-2 rounded-xl w-11 h-11 sm:w-12 sm:h-12 flex items-center justify-center text-xl sm:text-2xl font-extrabold shadow-md">
+                            ${t.ch}
+                        </button>`;
+                    }).join('')}
+                </div>
+                <div class="flex items-center justify-center gap-2">
+                    <button onclick="undoWordLetter()" class="bubble-btn text-xs font-bold text-slate-200 bg-slate-800 hover:bg-slate-700 border border-slate-600 px-3 py-1.5 rounded-xl">
+                        ⌫ Undo
+                    </button>
+                    <button onclick="clearWordLetters()" class="bubble-btn text-xs font-bold text-slate-300 bg-slate-800 hover:bg-slate-700 border border-slate-600 px-3 py-1.5 rounded-xl">
+                        🔄 Clear
+                    </button>
+                </div>
+            `;
+        }
+
+        function undoWordLetter() {
+            const mg = activeMiniGame;
+            if (!mg || mg.id !== 'word_scramble' || mg.locked) return;
+            const r = mg.state.rounds[mg.state.roundIdx];
+            if (r.picked.length === 0) return;
+            const lastTileIdx = r.picked.pop();
+            r.tiles[lastTileIdx].used = false;
+            playTone(360, 0.1);
+            renderWordScrambleMiniGame();
+        }
+
+        function clearWordLetters() {
+            const mg = activeMiniGame;
+            if (!mg || mg.id !== 'word_scramble' || mg.locked) return;
+            const r = mg.state.rounds[mg.state.roundIdx];
+            r.picked = [];
+            r.tiles.forEach(t => { t.used = false; });
+            playTone(320, 0.1);
+            renderWordScrambleMiniGame();
+        }
+
+        function tapWordLetter(tileIdx) {
+            const mg = activeMiniGame;
+            if (!mg || mg.id !== 'word_scramble' || mg.locked) return;
+            const r = mg.state.rounds[mg.state.roundIdx];
+            const tile = r.tiles[tileIdx];
+            if (!tile || tile.used) return;
+
+            tile.used = true;
+            r.picked.push(tileIdx);
+            playTone(500 + r.picked.length * 55, 0.12);
+            renderWordScrambleMiniGame();
+
+            if (r.picked.length === r.word.length) {
+                const attempt = r.picked.map(i => r.tiles[i].ch).join('');
+                if (attempt === r.word) {
+                    playSound('pickup');
+                    if (mg.state.roundIdx + 1 < mg.state.rounds.length) {
+                        mg.locked = true;
+                        scheduleMiniGameTimer(() => {
+                            if (!activeMiniGame || activeMiniGame.id !== 'word_scramble') return;
+                            mg.state.roundIdx++;
+                            mg.locked = false;
+                            renderWordScrambleMiniGame();
+                        }, 360);
+                    } else {
+                        mg.locked = true;
+                        scheduleMiniGameTimer(() => {
+                            if (!activeMiniGame || activeMiniGame.id !== 'word_scramble') return;
+                            mg.onWin();
+                        }, 280);
+                    }
+                } else {
+                    r.picked = [];
+                    r.tiles.forEach(t => { t.used = false; });
+                    const failedOut = mg.onMistake(`Not "${attempt}" — hint: starts with "${r.word[0]}"!`);
+                    if (!failedOut) renderWordScrambleMiniGame();
+                }
             }
         }
 
@@ -5506,6 +6783,11 @@
         // 11. KEYBOARD, D-PAD & CLICK-TO-WALK INPUTS
         // ==========================================
         window.addEventListener('keydown', (e) => {
+            if (e.shiftKey && e.code === 'KeyD') {
+                e.preventDefault();
+                toggleDevMode();
+                return;
+            }
             if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) {
                 e.preventDefault();
             }
@@ -5544,6 +6826,8 @@
             if (!document.getElementById('healing-modal').classList.contains('hidden')) return;
             if (!document.getElementById('speedup-modal').classList.contains('hidden')) return;
             if (!document.getElementById('settings-modal').classList.contains('hidden')) return;
+            if (!document.getElementById('dev-modal').classList.contains('hidden')) return;
+            if (!document.getElementById('dev-test-modal').classList.contains('hidden')) return;
 
             ensureAudio();
             const rect = renderer.domElement.getBoundingClientRect();
@@ -5945,7 +7229,9 @@
                 !document.getElementById('craft-modal').classList.contains('hidden') ||
                 !document.getElementById('healing-modal').classList.contains('hidden') ||
                 !document.getElementById('speedup-modal').classList.contains('hidden') ||
-                !document.getElementById('settings-modal').classList.contains('hidden');
+                !document.getElementById('settings-modal').classList.contains('hidden') ||
+                !document.getElementById('dev-modal').classList.contains('hidden') ||
+                !document.getElementById('dev-test-modal').classList.contains('hidden');
 
             // Periodic Auto-Save every 5 seconds during active play
             if (hasGameStarted && nowMs - lastAutoSaveMs > 5000) {
