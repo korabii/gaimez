@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Snakes &amp; Ladders 3D: Temple Trials</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.module.js"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="scene-container"></div>
+
+  <!-- Top HUD -->
+  <header id="hud-top" class="hud-top is-hidden">
+    <div id="players-bar" class="players-bar"></div>
+    <div class="hud-controls">
+      <button id="btn-camera" class="icon-btn" title="Toggle Follow / Overview Camera">🎥 Follow</button>
+      <button id="btn-sound" class="icon-btn" title="Toggle Sound">🔊</button>
+      <button id="btn-help" class="icon-btn" title="Rules &amp; Controls">❓</button>
+      <button id="btn-menu" class="icon-btn" title="Back to Setup">⚙️</button>
+    </div>
+  </header>
+
+  <!-- Toast / Event Banner -->
+  <div id="toast-banner" class="toast-banner is-hidden"></div>
+
+  <!-- Bottom Action Dock (Current Turn & Power-ups) -->
+  <footer id="hud-bottom" class="hud-bottom is-hidden">
+    <div id="turn-card" class="turn-card">
+      <div class="turn-player-info">
+        <span id="turn-dot" class="turn-dot"></span>
+        <div>
+          <div id="turn-name" class="turn-name">Player 1</div>
+          <div id="turn-status" class="turn-status">Tile 1 • Ready to roll!</div>
+        </div>
+      </div>
+
+      <div id="item-slot" class="item-slot is-hidden">
+        <button id="btn-use-item" class="item-btn" title="Use Power-Up">
+          <span id="item-icon">🛡️</span>
+          <span id="item-label">Use Item</span>
+        </button>
+      </div>
+
+      <button id="btn-roll" class="roll-btn">
+        <span class="roll-dice-icon">🎲</span>
+        <span id="btn-roll-text">ROLL DICE</span>
+        <small>SPACE</small>
+      </button>
+    </div>
+  </footer>
+
+  <!-- Loaded Die Picker Modal -->
+  <div id="loaded-die-modal" class="modal-backdrop is-hidden">
+    <div class="modal-card compact-card">
+      <h2>🎯 Loaded Die</h2>
+      <p>Choose your exact roll for this turn:</p>
+      <div class="die-choice-grid" id="die-choice-grid">
+        <button class="die-choice" data-val="1">1</button>
+        <button class="die-choice" data-val="2">2</button>
+        <button class="die-choice" data-val="3">3</button>
+        <button class="die-choice" data-val="4">4</button>
+        <button class="die-choice" data-val="5">5</button>
+        <button class="die-choice" data-val="6">6</button>
+      </div>
+      <button id="btn-cancel-loaded" class="secondary-btn">Cancel</button>
+    </div>
+  </div>
+
+  <!-- Swap Target Modal -->
+  <div id="swap-modal" class="modal-backdrop is-hidden">
+    <div class="modal-card compact-card">
+      <h2>🔄 Position Swap</h2>
+      <p>Pick a player to trade board tiles with:</p>
+      <div id="swap-targets" class="swap-targets"></div>
+      <button id="btn-cancel-swap" class="secondary-btn">Cancel</button>
+    </div>
+  </div>
+
+  <!-- Shield Prompt Modal -->
+  <div id="shield-modal" class="modal-backdrop is-hidden">
+    <div class="modal-card compact-card">
+      <h2>🛡️ Snake Shield Ready!</h2>
+      <p id="shield-desc">A giant cobra blocks your path! Use your Snake Shield to escape automatically, or face the Snake Trial?</p>
+      <div class="modal-btn-row">
+        <button id="btn-shield-use" class="primary-btn">🛡️ Use Shield (Safe!)</button>
+        <button id="btn-shield-save" class="danger-btn">🐍 Face the Trial</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Setup / Title Screen -->
+  <div id="setup-screen" class="modal-backdrop">
+    <div class="modal-card setup-card">
+      <div class="title-badge">🐍 3D PARTY BOARD GAME 🪜</div>
+      <h1>Snakes &amp; Ladders:<br /><span>Temple Trials</span></h1>
+      <p class="subtitle">One-device pass-and-play for up to 4 players. Beat mini-games to climb ladders, survive tougher trials to escape snakes, and battle in 1-button duels!</p>
+
+      <div class="setup-section">
+        <div class="setup-row">
+          <label>Board Size</label>
+          <div class="segmented" id="board-size-toggle">
+            <button class="seg-btn active" data-size="100">Classic 100</button>
+            <button class="seg-btn" data-size="64">Quick 64</button>
+          </div>
+        </div>
+        <div class="setup-row">
+          <label>Players</label>
+          <div class="segmented" id="player-count-toggle">
+            <button class="seg-btn" data-count="2">2</button>
+            <button class="seg-btn" data-count="3">3</button>
+            <button class="seg-btn active" data-count="4">4</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="player-slots" class="player-slots"></div>
+
+      <div class="setup-footer">
+        <button id="btn-start-game" class="primary-btn large-btn">🎲 Start Expedition</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Mini-Game Overlay -->
+  <div id="minigame-overlay" class="modal-backdrop is-hidden">
+    <div id="minigame-card" class="minigame-card">
+      <div class="mg-header">
+        <span id="mg-type-badge" class="mg-badge ladder">🪜 LADDER TRIAL</span>
+        <h2 id="mg-title">Rung Rhythm</h2>
+        <div id="mg-meta" class="mg-meta">Difficulty: Normal</div>
+      </div>
+
+      <!-- Pass-the-device Ready Stage -->
+      <div id="mg-ready-stage" class="mg-stage">
+        <div id="mg-players-banner" class="mg-players-banner"></div>
+        <div id="mg-kid-boost" class="kid-boost-note is-hidden"></div>
+        <p id="mg-instructions" class="mg-instructions"></p>
+        <div id="mg-controls-hint" class="mg-controls-hint"></div>
+        <button id="btn-mg-start" class="primary-btn large-btn">I'm Ready! (SPACE)</button>
+      </div>
+
+      <!-- Active Gameplay Stage -->
+      <div id="mg-play-stage" class="mg-stage is-hidden">
+        <div class="mg-hud-row">
+          <div id="mg-stat-left" class="mg-stat">Progress: 0 / 3</div>
+          <div id="mg-timer" class="mg-timer">10.0s</div>
+          <div id="mg-stat-right" class="mg-stat">Lives: ❤️</div>
+        </div>
+        <div id="mg-arena" class="mg-arena"></div>
+        <div id="mg-touch-bar" class="mg-touch-bar is-hidden"></div>
+      </div>
+
+      <!-- Result Stage -->
+      <div id="mg-result-stage" class="mg-stage is-hidden">
+        <div id="mg-result-icon" class="mg-result-icon">🏆</div>
+        <h3 id="mg-result-title">Victory!</h3>
+        <p id="mg-result-desc"></p>
+        <div id="mg-reward-chip" class="mg-reward-chip is-hidden"></div>
+        <button id="btn-mg-continue" class="primary-btn">Continue (SPACE)</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Victory Screen -->
+  <div id="victory-screen" class="modal-backdrop is-hidden">
+    <div class="modal-card victory-card">
+      <div class="victory-crown">👑</div>
+      <h1 id="victory-title">Player 1 Wins!</h1>
+      <p id="victory-subtitle">Conquered the Temple Summit and survived the Final Trial!</p>
+      <div id="victory-standings" class="victory-standings"></div>
+      <div class="modal-btn-row">
+        <button id="btn-play-again" class="primary-btn large-btn">🔄 Play Again</button>
+        <button id="btn-back-setup" class="secondary-btn">⚙️ Change Players</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Help Modal -->
+  <div id="help-modal" class="modal-backdrop is-hidden">
+    <div class="modal-card help-card">
+      <h2>📜 Temple Trials Rules</h2>
+      <ul class="rules-list">
+        <li><strong>🪜 Ladders (Easier Trials):</strong> Beat the mini-game to climb up! Fail and you stay put.</li>
+        <li><strong>🐍 Snakes (Harder Trials):</strong> Survive the tougher mini-game to <em>escape</em>! Fail and you slide down!</li>
+        <li><strong>⚔️ PvP Duels:</strong> Land on another player's tile (or a Duel square) for a 1-button battle — winner steals 3 spaces!</li>
+        <li><strong>⭐ Party Tiles:</strong> All players compete at once using their 1 key (<code>Q</code>, <code>V</code>, <code>M</code>, <code>P</code>) or touch buttons!</li>
+        <li><strong>❓ Chaos &amp; 🛡️ Shield Tiles:</strong> Trigger temple twists or grab a one-time Snake Shield.</li>
+        <li><strong>🎁 Power-Ups:</strong> Clean mini-game wins grant a visible item (Shield, Loaded Die, Double Dice, or Swap).</li>
+        <li><strong>🧒 Family Mode (Child vs. Adult):</strong> Mark players as Child in setup for friendlier solo trials and calibrated handicaps in duels against Adults (1.65× tap strength, +140ms Quick Draw boost, extra jump shield, and 30% Blind Clock tolerance).</li>
+        <li><strong>👑 Final Summit:</strong> Reach the top tile and beat the <strong>Guardian Boss Trial</strong> to win!</li>
+      </ul>
+      <p class="camera-tip">💡 Drag the board to rotate the 3D camera, or scroll to zoom.</p>
+      <button id="btn-close-help" class="primary-btn">Got It!</button>
+    </div>
+  </div>
+
+  <script type="module" src="./js/main.js"></script>
+</body>
+</html>

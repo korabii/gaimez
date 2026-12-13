@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Silent Night Santa</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.module.js"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="canvas-container"></div>
+
+  <!-- In-House Top HUD -->
+  <header id="hud-top" class="hud-top is-hidden">
+    <div id="noise-card" class="hud-card hud-left" data-level="calm">
+      <div class="noise-header">
+        <span>🔊 Noise Meter</span>
+        <span id="noise-value">0%</span>
+      </div>
+      <div class="noise-bar-track">
+        <div id="noise-fill"></div>
+      </div>
+      <div class="hud-subrow">
+        <span id="surface-tag" data-surface="rug">Cozy Rug (Quiet)</span>
+      </div>
+      <div id="buff-row" class="buff-row"></div>
+      <div class="dust-row">
+        <span>Sleepy Dust</span>
+        <div id="dust-pouches" aria-label="Sleepy Dust Lives"></div>
+      </div>
+    </div>
+
+    <div class="hud-card objective-pill">
+      <small id="house-name-tag">House #1 • Cozy Pine Cabin</small>
+      <div id="floor-badge" class="floor-badge is-hidden">🏢 Floor 1 / 2</div>
+      <span id="objective-text">Deliver 3 presents under the Christmas tree</span>
+    </div>
+
+    <div class="hud-right">
+      <div class="hud-card stat-chip">
+        <span>🎁 Gifts</span>
+        <strong id="presents-label">0 / 3</strong>
+      </div>
+      <div class="hud-card stat-chip">
+        <span>🥕 Carrots</span>
+        <strong id="carrots-label">1</strong>
+      </div>
+      <div class="hud-card stat-chip">
+        <span>🌅 Sunrise</span>
+        <strong id="timer-label">10:00</strong>
+      </div>
+      <div class="hud-card stat-chip hide-narrow">
+        <span>⭐ Score</span>
+        <strong id="score-label">0</strong>
+      </div>
+      <button id="mute-btn" class="icon-btn" type="button" aria-label="Mute audio" title="Mute / Unmute">🔊</button>
+      <button id="map-btn" class="icon-btn" type="button" aria-label="Back to Map" title="Neighborhood Map">🗺️</button>
+    </div>
+  </header>
+
+  <div id="toast-banner" role="status" aria-live="polite"></div>
+
+  <!-- Contextual Present Delivery Bar -->
+  <div id="deliver-progress-wrap">
+    <div id="deliver-hint">Hold Space / E to place present</div>
+    <div class="deliver-bar-track">
+      <div id="deliver-progress-fill"></div>
+    </div>
+  </div>
+
+  <!-- Desktop Controls Bar -->
+  <div id="desktop-hint" class="desktop-hint is-hidden">
+    <kbd>WASD</kbd>/<kbd>Arrows</kbd> Move &nbsp;•&nbsp;
+    <kbd>Shift</kbd>/<kbd>C</kbd> Tiptoe &nbsp;•&nbsp;
+    <kbd>F</kbd> Freeze/Hide &nbsp;•&nbsp;
+    <kbd>Space</kbd>/<kbd>E</kbd> Deliver / Stairs
+  </div>
+
+  <!-- Mobile / On-Screen Controls -->
+  <div id="touch-controls" class="touch-controls is-hidden">
+    <div id="joystick-zone" class="joystick-zone" aria-label="Move joystick">
+      <div id="joystick-knob" class="joystick-knob"></div>
+    </div>
+    <div class="touch-actions">
+      <button id="tiptoe-btn" class="action-btn" type="button" aria-pressed="false">🤫 Tiptoe</button>
+      <button id="hide-btn" class="action-btn" type="button" aria-pressed="false">🎄 Freeze</button>
+      <button id="interact-btn" class="action-btn" type="button">🎁 Deliver</button>
+    </div>
+  </div>
+
+  <!-- 1. TITLE OVERLAY -->
+  <div id="start-overlay" class="overlay">
+    <div class="modal-card">
+      <span class="modal-badge">Stealth Adventure • 10 Houses • Up to 3 Stories</span>
+      <h1>🎅 Silent Night Santa</h1>
+      <p>Fly across 10 escalating homes — including 4 multi-story townhouses, villas &amp; a 3-story grand estate — and deliver every present before sunrise!</p>
+      <ul class="rules-list">
+        <li>🛷 <strong>Sleigh &amp; Chimney:</strong> Fly between houses (feed <strong>🥕 Carrots</strong> for speed + extra time) and time your <strong>Chimney Drop</strong> for a clean landing.</li>
+        <li>🍪 <strong>Cookies &amp; Milk:</strong> Cookies grant <strong>Silent Steps</strong> (+1 Sleepy Dust), but drink <strong>🥛 Milk</strong> within 5.5s or Santa coughs loudly!</li>
+        <li>🤫 <strong>Stealth &amp; Hide:</strong> Tiptoe (<strong>Shift/C</strong>) over creaky planks, dodge LEGOs &amp; pets, and <strong>Freeze (F)</strong> as a decoration to fool flashlight kids!</li>
+      </ul>
+      <button id="start-btn" class="primary-btn" type="button">Open Neighborhood Map 🛷</button>
+      <a class="back-link" href="../index.html">← Back to Portfolio</a>
+    </div>
+  </div>
+
+  <!-- 2. NEIGHBORHOOD MAP OVERLAY -->
+  <div id="map-overlay" class="overlay is-hidden">
+    <div class="modal-card map-card">
+      <span class="modal-badge">Christmas Eve Route</span>
+      <h2>🗺️ Neighborhood Map</h2>
+      <p>Choose your next house! Balance safer Easy homes against Tricky houses packed with extra Carrots, Cookies &amp; Milk.</p>
+      <div id="map-run-meta" class="map-run-meta"></div>
+      <div id="map-houses-grid" class="map-houses-grid"></div>
+      <a class="back-link" href="../index.html">← Back to Portfolio</a>
+    </div>
+  </div>
+
+  <!-- 3. SLEIGH FLIGHT HUD -->
+  <div id="sleigh-hud" class="sleigh-hud is-hidden">
+    <div class="sleigh-panel">
+      <div class="sleigh-top-row">
+        <span class="sleigh-badge">🛷 Sleigh Transit</span>
+        <strong id="sleigh-dest-name">Flying to House #1</strong>
+      </div>
+      <div class="sleigh-track">
+        <div id="sleigh-progress-fill"></div>
+      </div>
+      <div class="sleigh-bottom-row">
+        <span class="sleigh-tip">Steer with A/D • Feed carrots to save Sunrise time!</span>
+        <button id="feed-carrot-btn" class="carrot-btn" type="button">
+          🥕 Feed Reindeer (<span id="sleigh-carrot-count">1</span>) <kbd>Q</kbd>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4. CHIMNEY DROP MINI-GAME OVERLAY -->
+  <div id="chimney-overlay" class="overlay is-hidden">
+    <div class="modal-card chimney-card">
+      <span class="modal-badge">Chimney Drop</span>
+      <h2 id="chimney-house-title">House #1: Cozy Pine Cabin</h2>
+      <p id="chimney-result-text">Tap Space / Drop when Santa enters the golden zone for a silent landing!</p>
+
+      <div class="chimney-shaft">
+        <div class="chimney-zone-soft"></div>
+        <div class="chimney-zone-perfect"></div>
+        <div id="chimney-marker" class="chimney-marker">🎅</div>
+      </div>
+
+      <button id="chimney-drop-btn" class="primary-btn" type="button">Drop Down Chimney! (Space)</button>
+    </div>
+  </div>
+
+  <!-- 5. HOUSE CLEAR / RUN END OVERLAY -->
+  <div id="end-overlay" class="overlay is-hidden">
+    <div class="modal-card">
+      <span id="end-badge" class="modal-badge">House Cleared!</span>
+      <h2 id="end-title">Silent Night Success!</h2>
+      <p id="end-subtitle"></p>
+      <div id="end-stars" class="end-stars">★★★</div>
+      <div id="end-stats" class="end-stats"></div>
+      <button id="primary-end-btn" class="primary-btn" type="button">Back to Neighborhood Map →</button>
+      <a class="back-link" href="../index.html">← Back to Portfolio</a>
+    </div>
+  </div>
+
+  <script type="module" src="./js/main.js"></script>
+</body>
+</html>
