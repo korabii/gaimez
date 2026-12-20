@@ -4,6 +4,7 @@
 
 import { COLORING_PAGES } from './pages.js';
 import { NORMAL_COLORS, SPARKLY_COLORS, BRUSH_SIZES } from './palettes.js';
+import { CHRISTMAS_SHAPES, STAMP_SIZES } from './shapes.js';
 import { ColoringEngine } from './canvasEngine.js';
 import { soundFX } from './audio.js';
 
@@ -33,6 +34,10 @@ const magicStateEl = document.getElementById('magic-state');
 const tabNormal = document.getElementById('tab-normal');
 const tabSparkly = document.getElementById('tab-sparkly');
 const swatchStrip = document.getElementById('color-swatches');
+const colorTray = document.getElementById('color-tray');
+const shapeTray = document.getElementById('shape-tray');
+const shapeStrip = document.getElementById('shape-strip');
+const btnColorIt = document.getElementById('btn-color-it');
 
 const galleryModal = document.getElementById('gallery-modal');
 const galleryGrid = document.getElementById('gallery-grid');
@@ -47,6 +52,8 @@ const toastEl = document.getElementById('toast');
 // App State
 let activePaletteMode = 'normal'; // 'normal' | 'sparkly'
 let selectedColor = NORMAL_COLORS[0];
+let selectedShape = CHRISTMAS_SHAPES[0];
+let activeSizeId = 'medium';
 let activeTool = 'fill';
 let lastPaintTool = 'fill';
 let hasPickedInitialPage = false;
@@ -93,23 +100,31 @@ function setTool(tool) {
   });
 
   sizeGroup.classList.toggle('is-dimmed', tool === 'fill');
+
+  // Show Christmas Shapes tray when Shapes tool is active, otherwise show Colors tray
+  const isStamp = tool === 'stamp';
+  colorTray.classList.toggle('is-hidden', isStamp);
+  shapeTray.classList.toggle('is-hidden', !isStamp);
 }
 
 toolButtons.forEach((btn) => {
   btn.addEventListener('click', () => {
     setTool(btn.dataset.tool);
-    soundFX.playClick(580);
+    soundFX.playClick(btn.dataset.tool === 'stamp' ? 760 : 580);
   });
 });
 
 sizeButtons.forEach((btn) => {
   btn.addEventListener('click', () => {
-    const sizeDef = BRUSH_SIZES.find((s) => s.id === btn.dataset.size) || BRUSH_SIZES[1];
-    engine.setBrushRadius(sizeDef.radius);
+    activeSizeId = btn.dataset.size;
+    const brushDef = BRUSH_SIZES.find((s) => s.id === activeSizeId) || BRUSH_SIZES[1];
+    const stampDef = STAMP_SIZES.find((s) => s.id === activeSizeId) || STAMP_SIZES[1];
+    engine.setBrushRadius(brushDef.radius);
+    engine.setStampScale(stampDef.scale);
 
     sizeButtons.forEach((b) => b.classList.toggle('is-active', b === btn));
 
-    // If child taps a brush size while on Fill, switch right into Brush!
+    // If child taps a size while on Fill, switch right into Brush!
     if (activeTool === 'fill') {
       setTool('brush');
     }
@@ -200,6 +215,53 @@ function setPaletteMode(mode) {
 
 tabNormal.addEventListener('click', () => setPaletteMode('normal'));
 tabSparkly.addEventListener('click', () => setPaletteMode('sparkly'));
+
+/* ==========================================================================
+   CHRISTMAS SHAPES PICKER (EXTEND ANY PICTURE!)
+   ========================================================================== */
+function renderShapeButtons() {
+  shapeStrip.innerHTML = '';
+
+  CHRISTMAS_SHAPES.forEach((shape) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'shape-btn';
+    if (selectedShape.id === shape.id) btn.classList.add('is-selected');
+    btn.setAttribute('role', 'radio');
+    btn.setAttribute('aria-checked', String(selectedShape.id === shape.id));
+    btn.title = shape.name;
+
+    const emoji = document.createElement('span');
+    emoji.className = 'shape-emoji';
+    emoji.setAttribute('aria-hidden', 'true');
+    emoji.textContent = shape.emoji;
+
+    const label = document.createElement('span');
+    label.className = 'shape-name';
+    label.textContent = shape.name;
+
+    btn.appendChild(emoji);
+    btn.appendChild(label);
+
+    btn.addEventListener('click', () => {
+      selectedShape = shape;
+      engine.setStampShape(shape);
+      Array.from(shapeStrip.children).forEach((el, idx) => {
+        const match = CHRISTMAS_SHAPES[idx].id === shape.id;
+        el.classList.toggle('is-selected', match);
+        el.setAttribute('aria-checked', String(match));
+      });
+      soundFX.playClick(760);
+    });
+
+    shapeStrip.appendChild(btn);
+  });
+}
+
+btnColorIt.addEventListener('click', () => {
+  setTool(lastPaintTool || 'fill');
+  soundFX.playClick(620);
+});
 
 /* ==========================================================================
    GALLERY PICKER
@@ -346,7 +408,9 @@ window.addEventListener('keydown', (e) => {
 syncSoundIcon();
 setTool('fill');
 engine.setColor(selectedColor);
+engine.setStampShape(selectedShape);
 renderSwatches();
+renderShapeButtons();
 
 // Pre-load Jolly Santa behind the welcome gallery picker so canvas is ready immediately
 engine.loadPage(COLORING_PAGES[0]);

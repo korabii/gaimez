@@ -60,6 +60,10 @@
             <span class="tool-emoji" aria-hidden="true">🖌️</span>
             <span class="tool-text">Brush</span>
           </button>
+          <button id="tool-stamp" class="tool-btn" type="button" data-tool="stamp" aria-pressed="false">
+            <span class="tool-emoji" aria-hidden="true">⭐</span>
+            <span class="tool-text">Shapes</span>
+          </button>
           <button id="tool-eraser" class="tool-btn" type="button" data-tool="eraser" aria-pressed="false">
             <span class="tool-emoji" aria-hidden="true">🧼</span>
             <span class="tool-text">Eraser</span>
@@ -100,20 +104,34 @@
       </section>
     </main>
 
-    <!-- Bottom Color Palette Tray -->
-    <footer class="palette-dock" aria-label="Colors">
-      <div class="palette-tabs" role="tablist" aria-label="Color types">
-        <button id="tab-normal" class="palette-tab is-active" type="button" role="tab" aria-selected="true">
-          <span aria-hidden="true">🎨</span>
-          <span>Normal</span>
-        </button>
-        <button id="tab-sparkly" class="palette-tab tab-sparkly" type="button" role="tab" aria-selected="false">
-          <span aria-hidden="true">✨</span>
-          <span>Sparkly</span>
-        </button>
+    <!-- Bottom Dock: Color Palette OR Christmas Shapes Picker -->
+    <footer class="palette-dock" aria-label="Colors and shapes">
+      <div id="color-tray" class="dock-panel">
+        <div class="palette-tabs" role="tablist" aria-label="Color types">
+          <button id="tab-normal" class="palette-tab is-active" type="button" role="tab" aria-selected="true">
+            <span aria-hidden="true">🎨</span>
+            <span>Normal</span>
+          </button>
+          <button id="tab-sparkly" class="palette-tab tab-sparkly" type="button" role="tab" aria-selected="false">
+            <span aria-hidden="true">✨</span>
+            <span>Sparkly</span>
+          </button>
+        </div>
+
+        <div id="color-swatches" class="swatch-strip" role="radiogroup" aria-label="Choose a color"></div>
       </div>
 
-      <div id="color-swatches" class="swatch-strip" role="radiogroup" aria-label="Choose a color"></div>
+      <div id="shape-tray" class="dock-panel is-hidden">
+        <div class="shape-tray-info">
+          <button id="btn-color-it" class="palette-tab tab-color-it" type="button" title="Switch to Fill to color your shapes">
+            <span aria-hidden="true">🪣</span>
+            <span>Color It!</span>
+          </button>
+          <span class="shape-hint">Tap or drag to add</span>
+        </div>
+
+        <div id="shape-strip" class="swatch-strip shape-strip" role="radiogroup" aria-label="Choose a Christmas shape"></div>
+      </div>
     </footer>
   </div>
 

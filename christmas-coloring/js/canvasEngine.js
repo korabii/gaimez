@@ -1,17 +1,18 @@
 /**
  * Multi-layer HTML5 Canvas coloring engine:
- *  - Layer 1 (paintCanvas): Solid colors, glittery fills, brush strokes
+ *  - Layer 1 (paintCanvas): Solid colors, seamless full-sheet glitter fills, brush strokes
  *  - Layer 2 (sparkleCanvas): Live animated twinkling stars masked to sparkly areas
- *  - Layer 3 (lineArtCanvas): Always-crisp coloring book outlines on top
- *  - Layer 4 (fxCanvas): Celebratory tap star-bursts, fairy dust, confetti
+ *  - Layer 3 (lineArtCanvas): Always-crisp coloring book outlines + kid-added Christmas shapes
+ *  - Layer 4 (fxCanvas): Stamp ghost preview, tap star-bursts, fairy dust, confetti
  *
  * Includes fast Uint8Array scanline flood fill with 2px anti-halo bleed,
  * Magic Lines (stay-inside-the-lines) brush clipping, smooth stylus/finger
- * Pointer Events drawing, and multi-step undo/redo.
+ * Pointer Events drawing, stampable fillable Christmas shapes, and undo/redo.
  */
 
 import { CANVAS_WIDTH, CANVAS_HEIGHT } from './pages.js';
 import { NORMAL_COLORS, BRUSH_SIZES, hexToRgb, hslToHex } from './palettes.js';
+import { CHRISTMAS_SHAPES, STAMP_SIZES, renderChristmasShape } from './shapes.js';
 import { soundFX } from './audio.js';
 
 const MAX_HISTORY = 20;
@@ -59,28 +60,34 @@ export class ColoringEngine {
 
     // State
     this.currentPage = null;
-    this.tool = 'fill'; // 'fill' | 'brush' | 'eraser'
+    this.tool = 'fill'; // 'fill' | 'brush' | 'eraser' | 'stamp'
     this.color = NORMAL_COLORS[0];
     this.brushRadius = BRUSH_SIZES[1].radius;
     this.magicLines = true;
     this.hasSparkles = false;
     this.rainbowHue = 0;
 
+    // Stamp tool state
+    this.stampShape = CHRISTMAS_SHAPES[0];
+    this.stampScale = STAMP_SIZES[1].scale;
+    this.stampPreviewPt = null;
+    this.isPlacingStamp = false;
+
     // Callbacks
     this.onHistoryChange = onHistoryChange || (() => {});
     this.onDirtyChange = onDirtyChange || (() => {});
 
-    // Undo/Redo history (snapshots of paint + sparkleMask)
+    // Undo/Redo history (snapshots of paint + sparkleMask + lineArt)
     this.history = [];
     this.historyIndex = -1;
 
-    // Per-page saved canvases in memory (only pages actually colored)
+    // Per-page saved canvases in memory (only pages actually modified)
     this.pageMemory = new Map();
     this.coloredPages = new Set();
     this.blankPreviewCache = new Map();
 
-    // Cached glitter CanvasPatterns by color id
-    this.glitterPatterns = new Map();
+    // Cached full-canvas seamless glitter sheets by color id (zero square tiling!)
+    this.glitterCanvases = new Map();
 
     // Pointer drawing state
     this.isDrawing = false;
@@ -93,6 +100,7 @@ export class ColoringEngine {
     // Animated sparkle sites + ephemeral FX particles
     this.sparkleSites = this._buildSparkleSites();
     this.particles = [];
+    this._fxHadContent = false;
     this.rafId = null;
 
     this._bindEvents();
@@ -100,10 +108,10 @@ export class ColoringEngine {
   }
 
   _buildSparkleSites() {
-    // Evenly distributed jittered grid across 1200 x 900 (~240 sites)
+    // Evenly distributed jittered grid across 1200 x 900 (~260 sites)
     const sites = [];
     const cols = 20;
-    const rows = 15;
+    const rows = 13;
     const cellW = CANVAS_WIDTH / cols;
     const cellH = CANVAS_HEIGHT / rows;
     let seed = 1337;
@@ -115,8 +123,8 @@ export class ColoringEngine {
     for (let r = 0; r < rows; r++) {
       for (let c = 0; c < cols; c++) {
         sites.push({
-          x: (c + 0.15 + rand() * 0.7) * cellW,
-          y: (r + 0.15 + rand() * 0.7) * cellH,
+          x: (c + 0.12 + rand() * 0.76) * cellW,
+          y: (r + 0.12 + rand() * 0.76) * cellH,
           phase: rand() * Math.PI * 2,
           speed: 1.8 + rand() * 2.4,
           size: 5 + rand() * 8,
@@ -127,42 +135,55 @@ export class ColoringEngine {
     return sites;
   }
 
-  _getGlitterPattern(color) {
-    if (this.glitterPatterns.has(color.id)) {
-      return this.glitterPatterns.get(color.id);
+  /**
+   * Builds (and caches) a full 1200 x 900 seamless glitter sheet for a sparkly color.
+   * Because it covers the entire canvas continuously rather than repeating a small tile,
+   * large backgrounds like the sky are completely silky smooth with zero visible grid lines.
+   */
+  _getGlitterCanvas(color) {
+    if (this.glitterCanvases.has(color.id)) {
+      return this.glitterCanvases.get(color.id);
     }
 
-    const size = 256;
-    const tile = makeOffscreenCanvas(size, size);
-    const ctx = tile.getContext('2d');
+    const W = CANVAS_WIDTH;
+    const H = CANVAS_HEIGHT;
+    const sheet = makeOffscreenCanvas(W, H);
+    const ctx = sheet.getContext('2d');
 
     if (color.rainbow) {
-      // Seamless-friendly vibrant pastel-festive rainbow diagonal gradient
-      const grad = ctx.createLinearGradient(0, 0, size, size);
+      // Smooth continuous dreamy rainbow sweeping across the entire canvas
+      const grad = ctx.createLinearGradient(0, 0, W, H);
       grad.addColorStop(0.00, '#ff6b9d');
-      grad.addColorStop(0.20, '#ffbe3b');
-      grad.addColorStop(0.40, '#3be089');
-      grad.addColorStop(0.60, '#3ec4ff');
-      grad.addColorStop(0.80, '#b56bff');
-      grad.addColorStop(1.00, '#ff6b9d');
+      grad.addColorStop(0.22, '#ffbe3b');
+      grad.addColorStop(0.46, '#3be089');
+      grad.addColorStop(0.72, '#3ec4ff');
+      grad.addColorStop(1.00, '#b56bff');
       ctx.fillStyle = grad;
-      ctx.fillRect(0, 0, size, size);
+      ctx.fillRect(0, 0, W, H);
     } else {
-      // Rich metallic sheen base
+      // Silky satin metallic base across the full canvas (zero tile seams)
       const rgb = hexToRgb(color.hex);
-      const lighter = `rgb(${Math.min(255, rgb.r + 36)}, ${Math.min(255, rgb.g + 36)}, ${Math.min(255, rgb.b + 36)})`;
-      const darker = `rgb(${Math.max(0, rgb.r - 24)}, ${Math.max(0, rgb.g - 24)}, ${Math.max(0, rgb.b - 24)})`;
-      const grad = ctx.createLinearGradient(0, 0, size, size);
-      grad.addColorStop(0, lighter);
-      grad.addColorStop(0.5, color.hex);
-      grad.addColorStop(0.78, darker);
-      grad.addColorStop(1, lighter);
+      const softLight = `rgb(${Math.min(255, rgb.r + 24)}, ${Math.min(255, rgb.g + 24)}, ${Math.min(255, rgb.b + 24)})`;
+      const softDeep = `rgb(${Math.max(0, rgb.r - 18)}, ${Math.max(0, rgb.g - 18)}, ${Math.max(0, rgb.b - 18)})`;
+
+      const grad = ctx.createLinearGradient(0, 0, W, H);
+      grad.addColorStop(0.0, softLight);
+      grad.addColorStop(0.45, color.hex);
+      grad.addColorStop(0.82, softDeep);
+      grad.addColorStop(1.0, color.hex);
       ctx.fillStyle = grad;
-      ctx.fillRect(0, 0, size, size);
+      ctx.fillRect(0, 0, W, H);
+
+      // Gentle luminous satin glow near the upper center
+      const glow = ctx.createRadialGradient(W * 0.42, H * 0.3, 40, W * 0.42, H * 0.3, W * 0.72);
+      glow.addColorStop(0, 'rgba(255, 255, 255, 0.16)');
+      glow.addColorStop(1, 'rgba(255, 255, 255, 0)');
+      ctx.fillStyle = glow;
+      ctx.fillRect(0, 0, W, H);
     }
 
-    // Deterministic dense faceted glitter flecks
-    let seed = color.id.split('').reduce((acc, ch) => acc * 31 + ch.charCodeAt(0), 7);
+    // Organic, non-repeating glitter flecks scattered naturally across 1200 x 900
+    let seed = color.id.split('').reduce((acc, ch) => acc * 31 + ch.charCodeAt(0), 17);
     const rand = () => {
       seed = (seed * 16807) % 2147483647;
       return (seed - 1) / 2147483646;
@@ -170,46 +191,45 @@ export class ColoringEngine {
 
     const flecks = color.flecks || ['#ffffff'];
 
-    // Layer A: soft metallic micro-grain (900 dots)
-    for (let i = 0; i < 900; i++) {
-      const fx = rand() * size;
-      const fy = rand() * size;
-      const fr = 0.8 + rand() * 2.1;
+    // Layer A: smooth fine shimmering micro-glitter dust (5200 flecks)
+    for (let i = 0; i < 5200; i++) {
+      const fx = rand() * W;
+      const fy = rand() * H;
+      const fr = 0.8 + rand() * 1.9;
       ctx.fillStyle = flecks[Math.floor(rand() * flecks.length)];
-      ctx.globalAlpha = 0.35 + rand() * 0.55;
+      ctx.globalAlpha = 0.24 + rand() * 0.44;
       ctx.beginPath();
       ctx.arc(fx, fy, fr, 0, Math.PI * 2);
       ctx.fill();
     }
 
-    // Layer B: crisp diamond/hex glitter sequins (190 facets)
-    for (let i = 0; i < 190; i++) {
-      const fx = rand() * size;
-      const fy = rand() * size;
-      const fr = 1.8 + rand() * 3.2;
+    // Layer B: faceted glitter sequins scattered organically (1050 facets)
+    for (let i = 0; i < 1050; i++) {
+      const fx = rand() * W;
+      const fy = rand() * H;
+      const fr = 1.6 + rand() * 2.8;
       const rot = rand() * Math.PI;
       ctx.save();
       ctx.translate(fx, fy);
       ctx.rotate(rot);
       ctx.fillStyle = flecks[Math.floor(rand() * flecks.length)];
-      ctx.globalAlpha = 0.55 + rand() * 0.45;
+      ctx.globalAlpha = 0.38 + rand() * 0.48;
       ctx.fillRect(-fr, -fr * 0.72, fr * 2, fr * 1.44);
       ctx.restore();
     }
 
-    // Layer C: tiny bright specular star glints baked into texture (36 stars)
-    ctx.globalAlpha = 0.92;
-    for (let i = 0; i < 36; i++) {
-      const fx = rand() * size;
-      const fy = rand() * size;
-      const fr = 3.2 + rand() * 4.2;
+    // Layer C: delicate bright specular star glints baked in (150 stars)
+    ctx.globalAlpha = 0.86;
+    for (let i = 0; i < 150; i++) {
+      const fx = rand() * W;
+      const fy = rand() * H;
+      const fr = 3.0 + rand() * 4.4;
       this._drawFourPointStar(ctx, fx, fy, fr, '#ffffff');
     }
 
     ctx.globalAlpha = 1;
-    const pattern = this.paintCtx.createPattern(tile, 'repeat');
-    this.glitterPatterns.set(color.id, pattern);
-    return pattern;
+    this.glitterCanvases.set(color.id, sheet);
+    return sheet;
   }
 
   _drawFourPointStar(ctx, cx, cy, r, fillStyle) {
@@ -225,12 +245,24 @@ export class ColoringEngine {
     ctx.fill();
   }
 
+  _rebuildBarrierMask() {
+    const lineData = this.lineArtCtx.getImageData(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT).data;
+    const total = CANVAS_WIDTH * CANVAS_HEIGHT;
+    for (let i = 0; i < total; i++) {
+      this.barrierMask[i] = lineData[i * 4 + 3] >= 95 ? 1 : 0;
+    }
+  }
+
   /* ========================================================================
      PUBLIC CONTROLS
      ======================================================================== */
 
   setTool(tool) {
     this.tool = tool;
+    if (tool !== 'stamp') {
+      this.stampPreviewPt = null;
+      this.isPlacingStamp = false;
+    }
   }
 
   setColor(colorObj) {
@@ -245,6 +277,14 @@ export class ColoringEngine {
     this.magicLines = Boolean(enabled);
   }
 
+  setStampShape(shapeDef) {
+    this.stampShape = shapeDef;
+  }
+
+  setStampScale(scale) {
+    this.stampScale = scale;
+  }
+
   loadPage(page) {
     // Save current page before switching
     if (this.currentPage) {
@@ -252,20 +292,20 @@ export class ColoringEngine {
     }
 
     this.currentPage = page;
+    const saved = this.pageMemory.get(page.id);
 
-    // 1. Render crisp outlines on Layer 3
+    // 1. Render or restore outlines on Layer 3 (preserving any kid-added Christmas shapes!)
     this.lineArtCtx.clearRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
-    page.draw(this.lineArtCtx);
-
-    // 2. Build barrier mask from lineArtCanvas alpha channel
-    const lineData = this.lineArtCtx.getImageData(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT).data;
-    const total = CANVAS_WIDTH * CANVAS_HEIGHT;
-    for (let i = 0; i < total; i++) {
-      this.barrierMask[i] = lineData[i * 4 + 3] >= 95 ? 1 : 0;
+    if (saved && saved.lineArt) {
+      this.lineArtCtx.drawImage(saved.lineArt, 0, 0);
+    } else {
+      page.draw(this.lineArtCtx);
     }
 
+    // 2. Build barrier mask from lineArtCanvas alpha channel
+    this._rebuildBarrierMask();
+
     // 3. Restore previously painted state for this page, or start crisp white
-    const saved = this.pageMemory.get(page.id);
     this.paintCtx.clearRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
     this.sparkleMaskCtx.clearRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
     this.sparkleCtx.clearRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
@@ -287,15 +327,20 @@ export class ColoringEngine {
   }
 
   clearPage() {
+    if (!this.currentPage) return;
+
+    // Reset paint, sparkles, AND restore the clean original page outlines
     this.paintCtx.fillStyle = '#ffffff';
     this.paintCtx.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
     this.sparkleMaskCtx.clearRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
     this.sparkleCtx.clearRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+    this.lineArtCtx.clearRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+    this.currentPage.draw(this.lineArtCtx);
+    this._rebuildBarrierMask();
+
     this.hasSparkles = false;
-    if (this.currentPage) {
-      this.coloredPages.delete(this.currentPage.id);
-      this.pageMemory.delete(this.currentPage.id);
-    }
+    this.coloredPages.delete(this.currentPage.id);
+    this.pageMemory.delete(this.currentPage.id);
     this._pushHistory();
     this.onDirtyChange();
   }
@@ -325,7 +370,6 @@ export class ColoringEngine {
   }
 
   _pushHistory() {
-    // Discard any redo states ahead of current index
     if (this.historyIndex < this.history.length - 1) {
       this.history = this.history.slice(0, this.historyIndex + 1);
     }
@@ -338,9 +382,13 @@ export class ColoringEngine {
       sparkleSnap.getContext('2d').drawImage(this.sparkleMaskCanvas, 0, 0);
     }
 
+    const lineArtSnap = makeOffscreenCanvas();
+    lineArtSnap.getContext('2d').drawImage(this.lineArtCanvas, 0, 0);
+
     this.history.push({
       paint: paintSnap,
       sparkleMask: sparkleSnap,
+      lineArt: lineArtSnap,
       hasSparkles: this.hasSparkles,
     });
 
@@ -354,8 +402,14 @@ export class ColoringEngine {
   _restoreSnapshot(snap) {
     this.paintCtx.clearRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
     this.paintCtx.drawImage(snap.paint, 0, 0);
+
     this.sparkleMaskCtx.clearRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
     this.sparkleMaskCtx.drawImage(snap.sparkleMask, 0, 0);
+
+    this.lineArtCtx.clearRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+    this.lineArtCtx.drawImage(snap.lineArt, 0, 0);
+    this._rebuildBarrierMask();
+
     this.hasSparkles = snap.hasSparkles;
     if (!this.hasSparkles) {
       this.sparkleCtx.clearRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
@@ -371,15 +425,18 @@ export class ColoringEngine {
       this.coloredPages.add(this.currentPage.id);
     }
     if (!this.coloredPages.has(this.currentPage.id)) return;
+
     let entry = this.pageMemory.get(this.currentPage.id);
     if (!entry) {
       entry = {
         paint: makeOffscreenCanvas(),
         sparkleMask: makeOffscreenCanvas(),
+        lineArt: makeOffscreenCanvas(),
         hasSparkles: false,
       };
       this.pageMemory.set(this.currentPage.id, entry);
     }
+
     const pCtx = entry.paint.getContext('2d');
     pCtx.clearRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
     pCtx.drawImage(this.paintCanvas, 0, 0);
@@ -387,11 +444,16 @@ export class ColoringEngine {
     const sCtx = entry.sparkleMask.getContext('2d');
     sCtx.clearRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
     sCtx.drawImage(this.sparkleMaskCanvas, 0, 0);
+
+    const lCtx = entry.lineArt.getContext('2d');
+    lCtx.clearRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+    lCtx.drawImage(this.lineArtCanvas, 0, 0);
+
     entry.hasSparkles = this.hasSparkles;
   }
 
   /**
-   * Generates a crisp composited thumbnail or full-res PNG dataURL for a page.
+   * Generates a crisp composited thumbnail for the gallery picker.
    */
   renderPagePreview(page, width = 320, height = 240) {
     const saved = this.pageMemory.get(page.id);
@@ -427,9 +489,7 @@ export class ColoringEngine {
       ctx.drawImage(this.lineArtCanvas, 0, 0, width, height);
     } else if (saved) {
       ctx.drawImage(saved.paint, 0, 0, width, height);
-      const lineTmp = makeOffscreenCanvas();
-      page.draw(lineTmp.getContext('2d'));
-      ctx.drawImage(lineTmp, 0, 0, width, height);
+      ctx.drawImage(saved.lineArt, 0, 0, width, height);
     }
     return out.toDataURL('image/png');
   }
@@ -449,7 +509,6 @@ export class ColoringEngine {
     ctx.drawImage(this.paintCanvas, 0, 0);
 
     if (this.hasSparkles) {
-      // Render bright static sparkle glints masked inside sparkleMaskCanvas
       const glintLayer = makeOffscreenCanvas();
       const gCtx = glintLayer.getContext('2d');
       for (const site of this.sparkleSites) {
@@ -485,6 +544,44 @@ export class ColoringEngine {
   }
 
   /* ========================================================================
+     STAMP NEW CHRISTMAS SHAPES ONTO THE PICTURE
+     ======================================================================== */
+
+  _stampChristmasShape(x, y) {
+    if (!this.stampShape) return;
+
+    // 1. Build a solid white silhouette mask of the new shape on tempCanvas
+    const tCtx = this.tempCtx;
+    tCtx.clearRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+    renderChristmasShape(tCtx, this.stampShape, x, y, this.stampScale, 'mask');
+
+    // 2. Clear existing paint & sparkles strictly inside the new shape so it starts crisp white ready to color!
+    this.paintCtx.save();
+    this.paintCtx.globalCompositeOperation = 'source-over';
+    this.paintCtx.drawImage(this.tempCanvas, 0, 0);
+    this.paintCtx.restore();
+
+    this.sparkleMaskCtx.save();
+    this.sparkleMaskCtx.globalCompositeOperation = 'destination-out';
+    this.sparkleMaskCtx.drawImage(this.tempCanvas, 0, 0);
+    this.sparkleMaskCtx.restore();
+
+    // 3. Punch out overlapping outlines & stroke crisp new outlines on lineArtCanvas
+    renderChristmasShape(this.lineArtCtx, this.stampShape, x, y, this.stampScale, 'lineart');
+
+    // 4. Rebuild flood-fill & Stay-in-Lines barrier mask immediately so the new shape is fillable!
+    this._rebuildBarrierMask();
+
+    // 5. Cheerful burst & sound feedback
+    this._spawnTapBurst(x, y, { sparkly: true, flecks: ['#ffd166', '#ffffff', '#ff6fa5', '#4fc3f7'] });
+    soundFX.playFill(true);
+
+    this._pushHistory();
+    this._saveCurrentPageToMemory(true);
+    this.onDirtyChange();
+  }
+
+  /* ========================================================================
      SCANLINE FLOOD FILL + REGION MASK
      ======================================================================== */
 
@@ -494,7 +591,6 @@ export class ColoringEngine {
     if (xi < 0 || xi >= CANVAS_WIDTH || yi < 0 || yi >= CANVAS_HEIGHT) return null;
     if (this.barrierMask[yi * CANVAS_WIDTH + xi] === 0) return { x: xi, y: yi };
 
-    // Tiny 3px radius forgiveness for little fingers tapping right on the edge of an outline
     for (let r = 1; r <= 3; r++) {
       for (let dy = -r; dy <= r; dy++) {
         for (let dx = -r; dx <= r; dx++) {
@@ -511,10 +607,6 @@ export class ColoringEngine {
     return null;
   }
 
-  /**
-   * Computes a watertight filled region mask (with 2px anti-halo dilation) into `regionMaskCanvas`.
-   * Returns bounding box `{ minX, minY, maxX, maxY }` or `null` if tapped on a wall.
-   */
   _computeRegionMask(startX, startY) {
     const open = this._findOpenStartPixel(startX, startY);
     if (!open) return null;
@@ -538,7 +630,6 @@ export class ColoringEngine {
 
       if (visited[rowOffset + x] || barrier[rowOffset + x]) continue;
 
-      // Move to left boundary of span
       while (x > 0 && !barrier[rowOffset + x - 1] && !visited[rowOffset + x - 1]) {
         x--;
       }
@@ -581,7 +672,6 @@ export class ColoringEngine {
       if (x - 1 > maxX) maxX = x - 1;
     }
 
-    // Expand bounding box by 2px for anti-halo dilation underneath the 7px outline
     const bMinX = Math.max(0, minX - 2);
     const bMinY = Math.max(0, minY - 2);
     const bMaxX = Math.min(W - 1, maxX + 2);
@@ -590,10 +680,8 @@ export class ColoringEngine {
     const dilated = this.dilatedBuf;
     const data = this.regionImgData.data;
 
-    // Clear regionMaskCanvas first
     this.regionMaskCtx.clearRect(0, 0, W, H);
 
-    // 2px dilation inside the bounding box so zero white fringe ever appears
     for (let y = bMinY; y <= bMaxY; y++) {
       const row = y * W;
       const y1 = Math.max(0, y - 2);
@@ -601,7 +689,6 @@ export class ColoringEngine {
       for (let x = bMinX; x <= bMaxX; x++) {
         let on = visited[row + x];
         if (!on) {
-          // Check 8-neighborhood at distance 1 and 4-neighborhood at distance 2
           const xL = Math.max(0, x - 1);
           const xR = Math.min(W - 1, x + 1);
           const yU = Math.max(0, y - 1);
@@ -653,7 +740,6 @@ export class ColoringEngine {
     const bw = bounds.maxX - bounds.minX + 1;
     const bh = bounds.maxY - bounds.minY + 1;
 
-    // Paint the filled shape onto tempCanvas
     const tCtx = this.tempCtx;
     tCtx.save();
     tCtx.clearRect(bounds.minX, bounds.minY, bw, bh);
@@ -666,22 +752,25 @@ export class ColoringEngine {
     tCtx.globalCompositeOperation = 'source-in';
 
     if (this.color.sparkly) {
-      tCtx.fillStyle = this._getGlitterPattern(this.color);
-      tCtx.fillRect(bounds.minX, bounds.minY, bw, bh);
+      // Draw directly from the full-canvas seamless glitter sheet (zero square tiling!)
+      const sheet = this._getGlitterCanvas(this.color);
+      tCtx.drawImage(
+        sheet,
+        bounds.minX, bounds.minY, bw, bh,
+        bounds.minX, bounds.minY, bw, bh
+      );
     } else {
       tCtx.fillStyle = this.color.hex;
       tCtx.fillRect(bounds.minX, bounds.minY, bw, bh);
     }
     tCtx.restore();
 
-    // Stamp onto paintCanvas
     this.paintCtx.drawImage(
       this.tempCanvas,
       bounds.minX, bounds.minY, bw, bh,
       bounds.minX, bounds.minY, bw, bh
     );
 
-    // Update sparkleMaskCanvas
     this.sparkleMaskCtx.save();
     if (this.color.sparkly) {
       this.sparkleMaskCtx.globalCompositeOperation = 'source-over';
@@ -701,7 +790,6 @@ export class ColoringEngine {
     }
     this.sparkleMaskCtx.restore();
 
-    // Celebratory star-burst at tap point!
     this._spawnTapBurst(x, y, this.color);
     soundFX.playFill(Boolean(this.color.sparkly));
 
@@ -715,7 +803,6 @@ export class ColoringEngine {
      ======================================================================== */
 
   _stampSegment(p0, p1, p2, radius) {
-    // Bounding box of the quadratic curve segment + brush radius padding
     const pad = Math.ceil(radius) + 6;
     const minX = Math.max(0, Math.floor(Math.min(p0.x, p1.x, p2.x) - pad));
     const minY = Math.max(0, Math.floor(Math.min(p0.y, p1.y, p2.y) - pad));
@@ -729,7 +816,6 @@ export class ColoringEngine {
     const isSparkly = !isEraser && Boolean(this.color.sparkly);
     const clipToRegion = !isEraser && this.magicLines && this.activeRegionReady;
 
-    // 1. Draw the stroke geometry onto tempCanvas
     const tCtx = this.tempCtx;
     tCtx.save();
     tCtx.clearRect(minX, minY, bw, bh);
@@ -739,15 +825,11 @@ export class ColoringEngine {
 
     if (isEraser) {
       tCtx.strokeStyle = '#ffffff';
-    } else if (isSparkly) {
-      if (this.color.rainbow) {
-        this.rainbowHue = (this.rainbowHue + 4.5) % 360;
-        tCtx.strokeStyle = hslToHex(this.rainbowHue, 90, 62);
-      } else {
-        tCtx.strokeStyle = this._getGlitterPattern(this.color);
-      }
+    } else if (isSparkly && this.color.rainbow) {
+      this.rainbowHue = (this.rainbowHue + 4.5) % 360;
+      tCtx.strokeStyle = hslToHex(this.rainbowHue, 90, 62);
     } else {
-      tCtx.strokeStyle = this.color.hex;
+      tCtx.strokeStyle = isSparkly ? '#ffffff' : this.color.hex;
     }
 
     tCtx.beginPath();
@@ -755,8 +837,13 @@ export class ColoringEngine {
     tCtx.quadraticCurveTo(p1.x, p1.y, p2.x, p2.y);
     tCtx.stroke();
 
-    // If rainbow sparkly, overlay bright glitter flecks right inside the stroke
-    if (isSparkly && this.color.rainbow) {
+    // Fill stroke shape seamlessly from the full-canvas glitter sheet!
+    if (isSparkly && !this.color.rainbow) {
+      tCtx.globalCompositeOperation = 'source-in';
+      const sheet = this._getGlitterCanvas(this.color);
+      tCtx.drawImage(sheet, minX, minY, bw, bh, minX, minY, bw, bh);
+      tCtx.globalCompositeOperation = 'source-over';
+    } else if (isSparkly && this.color.rainbow) {
       tCtx.globalCompositeOperation = 'source-atop';
       const flecks = this.color.flecks;
       const count = Math.max(4, Math.round(radius * 0.45));
@@ -774,7 +861,6 @@ export class ColoringEngine {
       tCtx.globalCompositeOperation = 'source-over';
     }
 
-    // If Magic Lines is ON, intersect stroke cleanly with the touched region mask!
     if (clipToRegion) {
       tCtx.globalCompositeOperation = 'destination-in';
       tCtx.drawImage(
@@ -785,14 +871,12 @@ export class ColoringEngine {
     }
     tCtx.restore();
 
-    // 2. Composite stroke onto paintCanvas
     this.paintCtx.drawImage(
       this.tempCanvas,
       minX, minY, bw, bh,
       minX, minY, bw, bh
     );
 
-    // 3. Update sparkleMaskCanvas
     this.sparkleMaskCtx.save();
     if (isSparkly) {
       this.sparkleMaskCtx.globalCompositeOperation = 'source-over';
@@ -803,7 +887,6 @@ export class ColoringEngine {
       );
       this.hasSparkles = true;
     } else {
-      // Normal paint OR eraser removes sparkles where applied
       this.sparkleMaskCtx.globalCompositeOperation = 'destination-out';
       this.sparkleMaskCtx.drawImage(
         this.tempCanvas,
@@ -813,7 +896,6 @@ export class ColoringEngine {
     }
     this.sparkleMaskCtx.restore();
 
-    // 4. Fairy dust trail while brushing with a sparkly color!
     if (isSparkly && Math.random() < 0.65) {
       this._spawnBrushSparkle(p2.x, p2.y, this.color);
       soundFX.playSparkleTick();
@@ -843,7 +925,6 @@ export class ColoringEngine {
       return Math.max(18, this.brushRadius * 1.15);
     }
     if (pt.pointerType === 'pen') {
-      // Subtle, kid-friendly Apple Pencil / stylus pressure modulation
       const factor = 0.65 + Math.min(1, Math.max(0, pt.pressure)) * 0.7;
       return this.brushRadius * factor;
     }
@@ -865,6 +946,14 @@ export class ColoringEngine {
         return;
       }
 
+      if (this.tool === 'stamp') {
+        // Drag-to-position preview, release-to-stamp (works with quick taps too!)
+        this.isPlacingStamp = true;
+        this.activePointerId = e.pointerId;
+        this.stampPreviewPt = pt;
+        return;
+      }
+
       // Brush or Eraser
       this.isDrawing = true;
       this.activePointerId = e.pointerId;
@@ -878,7 +967,6 @@ export class ColoringEngine {
         this.activeRegionReady = Boolean(bounds);
       }
 
-      // Stamp an initial dot so single taps also paint!
       if (this.tool === 'eraser' || !this.magicLines || this.activeRegionReady) {
         const r = this._effectiveRadius(pt);
         this._stampSegment(pt, pt, { x: pt.x + 0.01, y: pt.y + 0.01 }, r);
@@ -886,6 +974,17 @@ export class ColoringEngine {
     });
 
     target.addEventListener('pointermove', (e) => {
+      // Live ghost preview for Stamp tool (mouse hover OR touch drag!)
+      if (this.tool === 'stamp') {
+        if (this.isPlacingStamp && e.pointerId === this.activePointerId) {
+          e.preventDefault();
+          this.stampPreviewPt = this._getCanvasPoint(e);
+        } else if (e.pointerType === 'mouse') {
+          this.stampPreviewPt = this._getCanvasPoint(e);
+        }
+        return;
+      }
+
       if (!this.isDrawing || e.pointerId !== this.activePointerId) return;
       e.preventDefault();
 
@@ -893,7 +992,6 @@ export class ColoringEngine {
       for (const ev of events) {
         const pt = this._getCanvasPoint(ev);
 
-        // If Magic Lines is on and initial touch landed directly on a line, lock onto the first open region entered
         if (this.tool === 'brush' && this.magicLines && !this.activeRegionReady) {
           const bounds = this._computeRegionMask(pt.x, pt.y);
           if (bounds) {
@@ -917,7 +1015,27 @@ export class ColoringEngine {
       }
     });
 
-    const finishStroke = (e) => {
+    target.addEventListener('pointerleave', () => {
+      if (this.tool === 'stamp' && !this.isPlacingStamp) {
+        this.stampPreviewPt = null;
+      }
+    });
+
+    const finishPointer = (e, cancelled = false) => {
+      if (this.isPlacingStamp && e.pointerId === this.activePointerId) {
+        const pt = this.stampPreviewPt || this._getCanvasPoint(e);
+        this.isPlacingStamp = false;
+        this.activePointerId = null;
+
+        if (!cancelled && pt) {
+          this._stampChristmasShape(pt.x, pt.y);
+        }
+        if (e.pointerType !== 'mouse') {
+          this.stampPreviewPt = null;
+        }
+        return;
+      }
+
       if (!this.isDrawing || e.pointerId !== this.activePointerId) return;
       this.isDrawing = false;
       this.activePointerId = null;
@@ -930,12 +1048,12 @@ export class ColoringEngine {
       }
     };
 
-    target.addEventListener('pointerup', finishStroke);
-    target.addEventListener('pointercancel', finishStroke);
+    target.addEventListener('pointerup', (e) => finishPointer(e, false));
+    target.addEventListener('pointercancel', (e) => finishPointer(e, true));
   }
 
   /* ========================================================================
-     PARTICLES & LIVE TWINKLING SPARKLE LOOP
+     PARTICLES, STAMP GHOST PREVIEW & LIVE TWINKLING SPARKLE LOOP
      ======================================================================== */
 
   _spawnTapBurst(x, y, color) {
@@ -1013,41 +1131,55 @@ export class ColoringEngine {
         sCtx.globalCompositeOperation = 'source-over';
       }
 
-      // 2. Ephemeral FX particles (fill bursts, fairy dust, confetti)
-      if (this.particles.length > 0) {
+      // 2. FX Canvas: Live Christmas Shape ghost preview + ephemeral particles
+      const hasPreview = this.tool === 'stamp' && this.stampPreviewPt && this.stampShape;
+      const hasParticles = this.particles.length > 0;
+
+      if (hasPreview || hasParticles) {
         const fCtx = this.fxCtx;
         fCtx.clearRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
 
-        for (let i = this.particles.length - 1; i >= 0; i--) {
-          const p = this.particles[i];
-          p.x += p.vx;
-          p.y += p.vy;
-          p.vy += p.gravity;
-          p.alpha -= p.decay;
-
-          if (p.alpha <= 0) {
-            this.particles.splice(i, 1);
-            continue;
-          }
-
-          fCtx.globalAlpha = p.alpha;
-          if (p.star) {
-            this._drawFourPointStar(fCtx, p.x, p.y, p.size, p.color);
-          } else {
-            fCtx.fillStyle = p.color;
-            fCtx.beginPath();
-            fCtx.arc(p.x, p.y, p.size * 0.55, 0, Math.PI * 2);
-            fCtx.fill();
-          }
+        if (hasPreview) {
+          renderChristmasShape(
+            fCtx,
+            this.stampShape,
+            this.stampPreviewPt.x,
+            this.stampPreviewPt.y,
+            this.stampScale,
+            'preview'
+          );
         }
-        fCtx.globalAlpha = 1;
-      } else {
-        // Ensure fxCanvas is clean after last particle fades
-        if (this._fxHadParticles) {
-          this.fxCtx.clearRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+
+        if (hasParticles) {
+          for (let i = this.particles.length - 1; i >= 0; i--) {
+            const p = this.particles[i];
+            p.x += p.vx;
+            p.y += p.vy;
+            p.vy += p.gravity;
+            p.alpha -= p.decay;
+
+            if (p.alpha <= 0) {
+              this.particles.splice(i, 1);
+              continue;
+            }
+
+            fCtx.globalAlpha = p.alpha;
+            if (p.star) {
+              this._drawFourPointStar(fCtx, p.x, p.y, p.size, p.color);
+            } else {
+              fCtx.fillStyle = p.color;
+              fCtx.beginPath();
+              fCtx.arc(p.x, p.y, p.size * 0.55, 0, Math.PI * 2);
+              fCtx.fill();
+            }
+          }
+          fCtx.globalAlpha = 1;
         }
+        this._fxHadContent = true;
+      } else if (this._fxHadContent) {
+        this.fxCtx.clearRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+        this._fxHadContent = false;
       }
-      this._fxHadParticles = this.particles.length > 0;
 
       this.rafId = requestAnimationFrame(tick);
     };

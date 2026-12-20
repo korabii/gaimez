@@ -219,8 +219,8 @@ body {
   justify-content: center;
   gap: 2px;
   width: 100%;
-  min-height: 62px;
-  padding: 6px 4px;
+  min-height: 54px;
+  padding: 5px 4px;
   border-radius: 16px;
   border: 3px solid #eadbc8;
   background: #ffffff;
@@ -233,7 +233,7 @@ body {
 }
 
 .tool-btn .tool-emoji {
-  font-size: 1.55rem;
+  font-size: 1.45rem;
   line-height: 1.1;
 }
 
@@ -395,18 +395,93 @@ body {
 }
 
 /* ==========================================================================
-   Bottom Color Palette Dock (Normal & Sparkly)
+   Bottom Color & Christmas Shapes Dock
    ========================================================================== */
 .palette-dock {
   display: flex;
   align-items: center;
-  gap: 10px;
   padding: 8px 12px;
   background: var(--panel-bg);
   border: 2px solid var(--panel-border);
   border-radius: 22px;
   box-shadow: var(--shadow-soft);
   flex-shrink: 0;
+}
+
+.dock-panel {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-width: 0;
+}
+
+.dock-panel.is-hidden {
+  display: none;
+}
+
+.shape-tray-info {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.tab-color-it {
+  background: linear-gradient(180deg, #32bd6c 0%, var(--green) 100%);
+  border-color: #99e9b8;
+  color: #ffffff;
+  box-shadow: 0 3px 0 var(--green-dark);
+}
+
+.shape-hint {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--ink-soft);
+  white-space: nowrap;
+}
+
+.shape-btn {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-width: 72px;
+  height: 60px;
+  padding: 4px 8px;
+  border-radius: 16px;
+  border: 3px solid #eadbc8;
+  background: #ffffff;
+  font-family: inherit;
+  font-weight: 700;
+  color: var(--ink);
+  cursor: pointer;
+  box-shadow: 0 4px 0 #e0cdb7;
+  transition: transform 0.14s cubic-bezier(0.34, 1.56, 0.64, 1), border-color 0.14s ease, background 0.14s ease;
+}
+
+.shape-btn .shape-emoji {
+  font-size: 1.55rem;
+  line-height: 1.05;
+}
+
+.shape-btn .shape-name {
+  font-size: 0.72rem;
+  line-height: 1;
+}
+
+.shape-btn:hover {
+  transform: translateY(-3px) scale(1.04);
+}
+
+.shape-btn.is-selected {
+  background: linear-gradient(180deg, #fff5cc 0%, #ffe07d 100%);
+  border-color: #f59e0b;
+  box-shadow: 0 4px 0 #d98200, 0 0 0 3px rgba(255, 193, 7, 0.35);
+  transform: translateY(-3px) scale(1.06);
 }
 
 .palette-tabs {
@@ -779,10 +854,24 @@ body {
   }
 
   .palette-dock {
+    padding: 8px 10px;
+  }
+
+  .dock-panel {
     flex-direction: column;
     align-items: stretch;
     gap: 6px;
-    padding: 8px 10px;
+  }
+
+  .shape-tray-info {
+    flex-direction: row;
+    justify-content: center;
+    gap: 10px;
+  }
+
+  .shape-btn {
+    min-width: 64px;
+    height: 54px;
   }
 
   .palette-tabs {
