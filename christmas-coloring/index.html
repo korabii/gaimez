@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Christmas Coloring Book</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <!-- Subtle snowy winter backdrop -->
+  <div class="snow-backdrop" aria-hidden="true"></div>
+
+  <div id="app" class="app-shell">
+    <!-- Top Action Bar -->
+    <header class="top-bar">
+      <div class="top-left">
+        <button id="btn-pages" class="pill-btn pill-primary" type="button" aria-label="Choose coloring page">
+          <span class="btn-icon" aria-hidden="true">📚</span>
+          <span class="btn-label">Pages</span>
+        </button>
+      </div>
+
+      <div class="page-badge" id="current-page-badge">
+        <span id="current-page-emoji" aria-hidden="true">🎅</span>
+        <span id="current-page-title">Jolly Santa</span>
+      </div>
+
+      <div class="top-right">
+        <button id="btn-undo" class="icon-btn" type="button" aria-label="Undo" title="Undo" disabled>
+          <span aria-hidden="true">↩️</span>
+        </button>
+        <button id="btn-redo" class="icon-btn" type="button" aria-label="Redo" title="Redo" disabled>
+          <span aria-hidden="true">↪️</span>
+        </button>
+        <button id="btn-clear" class="icon-btn btn-danger-soft" type="button" aria-label="Clear page" title="Start fresh">
+          <span aria-hidden="true">🗑️</span>
+        </button>
+        <button id="btn-save" class="pill-btn pill-save" type="button" aria-label="Save picture">
+          <span class="btn-icon" aria-hidden="true">📸</span>
+          <span class="btn-label">Save</span>
+        </button>
+        <button id="btn-sound" class="icon-btn" type="button" aria-label="Toggle sound" title="Sound on/off">
+          <span id="sound-icon" aria-hidden="true">🔊</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Workspace: Tool Rail + Layered Coloring Sheet -->
+    <main class="workspace">
+      <aside class="tool-rail" aria-label="Coloring tools">
+        <div class="tool-group">
+          <button id="tool-fill" class="tool-btn is-active" type="button" data-tool="fill" aria-pressed="true">
+            <span class="tool-emoji" aria-hidden="true">🪣</span>
+            <span class="tool-text">Fill</span>
+          </button>
+          <button id="tool-brush" class="tool-btn" type="button" data-tool="brush" aria-pressed="false">
+            <span class="tool-emoji" aria-hidden="true">🖌️</span>
+            <span class="tool-text">Brush</span>
+          </button>
+          <button id="tool-eraser" class="tool-btn" type="button" data-tool="eraser" aria-pressed="false">
+            <span class="tool-emoji" aria-hidden="true">🧼</span>
+            <span class="tool-text">Eraser</span>
+          </button>
+        </div>
+
+        <div class="tool-divider" aria-hidden="true"></div>
+
+        <!-- Brush Sizes -->
+        <div id="brush-sizes" class="size-group" aria-label="Brush size">
+          <button class="size-btn" type="button" data-size="small" aria-label="Small brush" title="Small">
+            <span class="size-dot dot-sm"></span>
+          </button>
+          <button class="size-btn is-active" type="button" data-size="medium" aria-label="Medium brush" title="Medium">
+            <span class="size-dot dot-md"></span>
+          </button>
+          <button class="size-btn" type="button" data-size="jumbo" aria-label="Jumbo brush" title="Jumbo">
+            <span class="size-dot dot-lg"></span>
+          </button>
+        </div>
+
+        <!-- Stay-Inside-Lines Magic Toggle -->
+        <button id="btn-magic-lines" class="magic-toggle is-on" type="button" aria-pressed="true" title="Keep brush strokes inside the lines">
+          <span class="magic-icon" aria-hidden="true">🪄</span>
+          <span class="magic-label">Stay in Lines</span>
+          <span id="magic-state" class="magic-pill">ON</span>
+        </button>
+      </aside>
+
+      <!-- Coloring Sheet Container (4 stacked canvases) -->
+      <section class="stage-wrap" aria-label="Coloring canvas">
+        <div id="canvas-stage" class="canvas-stage">
+          <canvas id="paint-canvas" class="layer-canvas"></canvas>
+          <canvas id="sparkle-canvas" class="layer-canvas is-overlay"></canvas>
+          <canvas id="lineart-canvas" class="layer-canvas is-overlay"></canvas>
+          <canvas id="fx-canvas" class="layer-canvas is-overlay"></canvas>
+        </div>
+      </section>
+    </main>
+
+    <!-- Bottom Color Palette Tray -->
+    <footer class="palette-dock" aria-label="Colors">
+      <div class="palette-tabs" role="tablist" aria-label="Color types">
+        <button id="tab-normal" class="palette-tab is-active" type="button" role="tab" aria-selected="true">
+          <span aria-hidden="true">🎨</span>
+          <span>Normal</span>
+        </button>
+        <button id="tab-sparkly" class="palette-tab tab-sparkly" type="button" role="tab" aria-selected="false">
+          <span aria-hidden="true">✨</span>
+          <span>Sparkly</span>
+        </button>
+      </div>
+
+      <div id="color-swatches" class="swatch-strip" role="radiogroup" aria-label="Choose a color"></div>
+    </footer>
+  </div>
+
+  <!-- Visual Coloring Page Picker Modal -->
+  <div id="gallery-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="gallery-heading">
+    <div class="modal-card gallery-card">
+      <div class="gallery-header">
+        <div>
+          <h1 id="gallery-heading">🎄 Christmas Coloring Book</h1>
+          <p class="gallery-subtitle">Pick a picture to color with normal &amp; sparkly colors!</p>
+        </div>
+        <button id="btn-close-gallery" class="icon-btn gallery-close is-hidden" type="button" aria-label="Back to coloring">
+          ✕
+        </button>
+      </div>
+      <div id="gallery-grid" class="gallery-grid"></div>
+    </div>
+  </div>
+
+  <!-- Kid-Friendly Clear Confirmation Modal -->
+  <div id="clear-modal" class="modal-backdrop is-hidden" role="dialog" aria-modal="true" aria-labelledby="clear-heading">
+    <div class="modal-card confirm-card">
+      <div class="confirm-emoji" aria-hidden="true">❄️✨</div>
+      <h2 id="clear-heading">Start this page fresh?</h2>
+      <p>Your colors on this picture will turn back to snowy white!</p>
+      <div class="confirm-actions">
+        <button id="btn-clear-cancel" class="pill-btn pill-neutral" type="button">Keep Coloring</button>
+        <button id="btn-clear-confirm" class="pill-btn pill-danger" type="button">Yes, Clear It!</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Celebratory Toast -->
+  <div id="toast" class="toast is-hidden" role="status" aria-live="polite"></div>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>
